@@ -11,7 +11,7 @@
                 │ 寫入先排隊，能連線時送出 │ 同步時 GitHub 贏
 ┌───────────────┴──────────────────────▼───────────────┐
 │ daw（本機協調層，SQLite，在 ~/.local/state 底下）      │
-│   1. 原子認領鎖  2. lease 逾時回收  3. 仲裁鎖強制      │
+│   認領代號 + fence、lease 逾時回收、寫入排隊與防覆寫  │
 ├──────────────────────────────────────────────────────┤
 │ Skill（協作規範，Claude Code 與 Codex 共用一份）       │
 ├──────────────────────────────────────────────────────┤
@@ -36,17 +36,32 @@
 ### 3. 溝通
 - 不即時對話；交接寫成 issue 留言，對方下次開工讀 `daw inbox`。
 
-### 4. 意見衝突
+### 4. 開發與審查：One Task, One Branch, One PR
+- 開發者開分支、開 PR（`Closes #issue`），`daw submit --pr N` 後就去做下一張卡，不等審查。
+- 另一方在同一個 PR 上審查；要修改就在同一分支與 PR 上修，不另開審查報告 PR。
+- 角色可互換：誰開發，另一方審查。agent 不 merge，合併只由你做。
+- 兩個 agent 目前都用你的 GitHub 帳號，GitHub 不允許對自己的 PR 正式 Approve，所以 v1 用 `review:approved`／`review:changes-requested` 標籤加留言代替。
+
+### 5. 意見衝突
 - 負責人決定自己的卡；另一方只能留言或開新卡。
-- review 選配，修正超過 2 輪自動交給你；爭議用 `daw escalate`。
-- `status:needs-human` 只承認你的 GitHub 帳號移除，agent 移除會被加回。
+- 修正超過 2 輪自動交給你；任一方都可以 `daw escalate`。
+
+## 互斥與仲裁是兩件事
+
+| | A：防止兩邊同時認領（v1 已實作） | B：只有你能核准（v1 未實作） |
+|---|---|---|
+| 做法 | 本機 SQLite 原子認領、認領代號、lease 逾時、fencing token | 權限限定的 GitHub App 當 agent 身分，驗證是誰移除 `status:needs-human` |
+| 需要另一個 GitHub 帳號？ | 不需要 | 不需要真人機器人帳號，用 GitHub App |
+| 跨機器 | 只在設計文件（Git ref compare-and-swap） | — |
+
+**沒有 B 時，`status:needs-human` 只是規則約束，不是身分保證**：daw 會擋 agent 自己動這些卡，但 agent 用 `gh` 或網頁直接拿掉標籤，GitHub 分不出是你還是 agent。
 
 ## 目錄
 
 ```
 skill/dual-agent-workflow/      ← 兩邊共用的 skill（symlink 的目標）
   SKILL.md
-  references/protocol.md        ← 規則（以四個重點組織）
+  references/protocol.md        ← 規則
   references/adopt.md           ← 導入專案
   assets/AGENTS.section.md      ← 附加到專案 AGENTS.md 的區塊
   assets/CLAUDE.md
@@ -57,6 +72,6 @@ INSTALL.md / REVIEW.md
 
 ## 限制
 
-- 仲裁鎖要有效，agent 必須用和你不同的 GitHub 帳號寫入（見 protocol.md「帳號分離」）。
-- 只設計給同一台機器上的兩個 agent。
+- 「只有你能解除 needs-human」與「正式 Approve」都要等 B（GitHub App 身分）才有身分保證。
+- 互斥只保證同一台機器上的兩個 agent；跨機器的做法只寫在 protocol.md 的設計說明。
 - 每次同步會對每張開著的 issue 查一次相依，issue 很多時會變慢，也會用掉 GitHub API 額度。
