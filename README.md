@@ -1,62 +1,41 @@
 # dual-agent-workflow
 
-讓 Claude Code 和 Codex 在同一個 repo **平行分工、互不等待**，由你在手機上用 GitHub 管任務、做最終仲裁。一邊停擺（例如 Codex 額度用完），另一邊照常推進。
+一套**跨 Agent 協作協定**，讓 Claude Code、Codex 與 ChatGPT 各自用原生介面，透過 GitHub Issue、PR 和一份共用 Skill 長期分工。目標是減少人工轉述、重複解釋與 token 消耗。
+
+這不是 multi-agent orchestration 平台：不鎖任務、不自動仲裁，由 Guan 派工並做最終決定。原則是**先建立協作協定，再依實際遇到的問題補機制**。
 
 ```
-┌──────────────────────────────────────────────────────┐
-│ GitHub Issues（唯一事實來源，手機用 GitHub App 管）    │
-│   任務、相依 blocked by、子任務、agent:/status: 標籤、 │
-│   留言、關閉、你的仲裁決定                            │
-└───────────────▲──────────────────────┬───────────────┘
-                │ 寫入先排隊，能連線時送出 │ 同步時 GitHub 贏
-┌───────────────┴──────────────────────▼───────────────┐
-│ daw（本機協調層，SQLite，在 ~/.local/state 底下）      │
-│   1. 原子認領鎖  2. lease 逾時回收  3. 仲裁鎖強制      │
-├──────────────────────────────────────────────────────┤
-│ Skill（協作規範，Claude Code 與 Codex 共用一份）       │
-├──────────────────────────────────────────────────────┤
-│ Git worktree（每張卡一個工作目錄）                     │
-└──────────────────────────────────────────────────────┘
+Notion（長期規劃、需求、架構、決策）   repo Markdown（技術設計、實作規格）
+              ▲ 連結                              ▲ 連結
+              └──────────────┬───────────────────┘
+GitHub Issue：任務、交接脈絡、進度、待 Guan 確認（needs:guan）
+GitHub PR：實作成果、測試證據、交叉審查（review:approved / changes-requested）
+              ▲
+Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
+   Claude Code ─┘ └─ Codex          ChatGPT：規劃與起草（GitHub 只能讀）
 ```
 
-原則：能用程式保證的事交給 daw，其餘以 GitHub 為準。
+## 核心規則
 
-## 四個設計重點
-
-### 1. 自主性
-- 認領先在本機 SQLite 搶鎖，成功才寫 GitHub；兩邊同時認領只會一方成功。
-- 認領後做到完成不需要對方同意；主線的卡不能被支線的卡擋住。
-- lease 過期在下一個 daw 指令時回收，主線可以接手停擺的支線卡。
-- Codex 沙箱預設不能上網：它照常認領，GitHub 寫入先排隊，之後由能連線的一方送出。
-
-### 2. 分工與進度
-- 任務、相依、子任務都在 GitHub 上；被擋住的 issue 不能認領。
-- 狀態用標籤表示，手機上直接看、直接篩選。
-
-### 3. 溝通
-- 不即時對話；交接寫成 issue 留言，對方下次開工讀 `daw inbox`。
-
-### 4. 意見衝突
-- 負責人決定自己的卡；另一方只能留言或開新卡。
-- review 選配，修正超過 2 輪自動交給你；爭議用 `daw escalate`。
-- `status:needs-human` 只承認你的 GitHub 帳號移除，agent 移除會被加回。
+- 脈絡用連結指向 Notion 與 repo 文件，不貼全文；交接 10 行以內。
+- One Task, One Branch, One PR。開發者開完 PR 就做下一張卡。
+- 另一方在同一個 PR 審查；修正沿用同一個分支與 PR；超過 2 輪交給 Guan。
+- agent 不 merge、不推 main、不移除 `needs:guan`。v1 不用 branch protection，這些都是規則約束。
 
 ## 目錄
 
 ```
-skill/dual-agent-workflow/      ← 兩邊共用的 skill（symlink 的目標）
-  SKILL.md
-  references/protocol.md        ← 規則（以四個重點組織）
-  references/adopt.md           ← 導入專案
-  assets/AGENTS.section.md      ← 附加到專案 AGENTS.md 的區塊
-  assets/CLAUDE.md
-  scripts/daw.py                ← CLI，只用 Python 標準函式庫與 gh CLI
-tests/test_daw.py, fake_gh.py   ← 用假 GitHub 跑的端到端測試
+skill/dual-agent-workflow/        ← 兩邊共用的 skill（symlink 的目標）
+  SKILL.md                        ← 一頁版規則
+  references/protocol.md          ← 完整規則
+  references/adopt.md             ← 導入既有專案
+  references/extensions.md        ← 什麼問題出現時加回什麼機制
+  templates/issue.md, pr.md, handoff.md
+  assets/AGENTS.section.md, CLAUDE.md
+docs/future/github-app-design.md  ← 將來選配
 INSTALL.md / REVIEW.md
 ```
 
-## 限制
+## 刻意不做的事
 
-- 仲裁鎖要有效，agent 必須用和你不同的 GitHub 帳號寫入（見 protocol.md「帳號分離」）。
-- 只設計給同一台機器上的兩個 agent。
-- 每次同步會對每張開著的 issue 查一次相依，issue 很多時會變慢，也會用掉 GitHub API 額度。
+任務鎖、lease、fencing、寫入排隊、GitHub App 身分、自動仲裁。完整的 daw v3 實作保留在分支 `claude/daw-v3-mutex-pr-flow`，加回的條件見 `references/extensions.md`。

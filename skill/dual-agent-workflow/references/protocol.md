@@ -1,73 +1,81 @@
-# 協作規則（protocol v2）
+# 協作規則（protocol v1）
 
-**GitHub Issues 是唯一的事實來源。** daw 的本機 SQLite 只做 GitHub 做不到的三件事：原子認領的鎖、lease 逾時回收、仲裁鎖的強制。每條規則標明由誰保證：**daw**（程式會擋）、**GitHub**（在 GitHub 上看得到、改得到）、**規則**（agent 自己遵守）。
+**原則：先建立協作協定，再依實際遇到的問題補機制。** 每條規則都靠 agent 自己遵守；GitHub 只負責讓狀態看得到。
 
-## 標籤
+## 1. 角色
 
-| 標籤 | 意思 |
+| 角色 | 做什麼 | 不做什麼 |
+|---|---|---|
+| Guan | 派工、回答 `needs:guan`、決定合併 | — |
+| 開發者（Claude 或 Codex） | 開分支、開 PR、修正 | merge、推 main、審自己的 PR |
+| 審查者（另一方） | 在同一個 PR 上審查並給結論 | 改開發者的分支（除非開發者在 PR 上請你改） |
+| ChatGPT | 規劃、討論、起草 issue 內容 | 直接寫 GitHub（見第 6 節） |
+
+## 2. 標籤（6 個）
+
+| 標籤 | 用在 | 意思 |
+|---|---|---|
+| `agent:claude`、`agent:codex` | issue | 負責人，一張卡一個 |
+| `needs:guan` | issue 或 PR | 等 Guan 決定 |
+| `blocked` | issue | 外部原因卡住，寫明在等什麼 |
+| `review:approved` | PR | 審查者通過，等 Guan 合併 |
+| `review:changes-requested` | PR | 審查者要求修改 |
+
+狀態不另設標籤：issue 開著、沒有連到 PR 是待辦；有連到 PR 是進行或待審；issue 關閉是完成（PR 合併時由 `Closes #N` 關閉）或不做。
+
+## 3. 任務與認領
+
+- Guan 用 `templates/issue.md` 開 issue（或請 agent 起草、他確認）。
+- 標了 `agent:` 的卡只由該 agent 做。沒標的卡：加自己的標籤並留言「開工：分支 `<名稱>`」。兩邊同時標了，留言較晚的一方退出。
+- v1 沒有鎖或逾時。一方停擺時，由 Guan 改標籤改派；接手者先讀最後一則交接留言。
+
+## 4. 交接：用連結，不貼全文
+
+| 寫 | 不寫 |
 |---|---|
-| `agent:claude`、`agent:codex` | 負責人 |
-| `status:claimed` | 有人持有中 |
-| `status:review` | 作者請對方 review，不擋 |
-| `status:blocked` | 外部原因卡住 |
-| `status:needs-human` | 等人決定，只有人能解除 |
-| 沒有 status 標籤、issue 開著 | 待辦 |
-| issue 關閉 | 完成（completed）或不做（not planned） |
+| Notion 頁面、repo 文件路徑與段落、相關 issue/PR 的連結 | 這些文件的全文或長篇摘要 |
+| 一行說明「為什麼要讀這個連結」 | 已在 commit、PR、diff 看得到的細節 |
+| 現況、下一步、卡住的地方、待確認問題 | 過程與嘗試紀錄（除非影響下一步） |
 
-## 1. 自主性：每個 agent 都能自己往前走
+讀者讀不到 Notion 時（例如沒連 Notion 的 agent），連結旁補 3–5 行摘要。
 
-| 規則 | 保證 |
-|---|---|
-| 認領先在本機 SQLite 搶鎖，成功才寫 GitHub 的標籤與留言。兩邊同時認領只會一方成功。 | daw |
-| 認領後做到完成不需要對方同意；只有持有者能 heartbeat、release、complete。 | daw |
-| 主線的卡不能被支線的卡擋住；遇到就 escalate。daw doctor 會列出違規。 | daw 偵測、規則處理 |
-| lease 預設 24h，用 heartbeat 延長；過期在下一個 daw 指令時回收，不需要常駐程式。 | daw |
-| 主線可以接手 lease 過期或被釋放的支線卡；支線不能接手主線的卡。 | daw |
-| 連不上 GitHub（例如 Codex 沙箱預設不能上網）時照常認領與操作，GitHub 的寫入先排隊，下一次能連線的 `daw sync` 送出。 | daw |
+## 5. 開發與審查：One Task, One Branch, One PR
 
-## 2. 分工與進度：GitHub 上一眼看完
+```
+issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→ X 接下一張卡
+                                   │
+                 另一方在同一個 PR 審查
+                 ├── review:changes-requested → X 在同一分支修正 → 再審（超過 2 輪 → needs:guan）
+                 └── review:approved → Guan 決定是否合併
+```
 
-- 任務內容、子任務、相依（blocked by）都在 GitHub 上建立與修改。被擋住的 issue 不能認領。（daw）
-- 認領時寫範圍（路徑），和其他持有中的卡重疊就拒絕。（daw）
-- 每張卡在自己的 git worktree 做，分支 `<agent>/<issue 編號>-<簡述>`。（規則）
-- 進度從手機用 GitHub App 看；`label:status:needs-human` 篩選出等你決定的卡。agent 用 `daw status`、`daw waiting`。
-- 不再維護 TASKS.md。離線時可用 `daw snapshot` 印出最後同步的狀態。
+- 審查結論寫在 PR 總結留言的第一行，並加同名標籤。新一輪審查時，換掉舊的 `review:` 標籤。
+- 兩個 agent 目前都用 Guan 的 GitHub 帳號，GitHub 不允許對自己的 PR 正式 Approve，所以用標籤加留言代替。
+- v1 不用 GitHub Pro 或 branch protection；「agent 不 merge、不推 main」是規則約束。
 
-## 3. 溝通：不即時對話，只在 issue 上交接
+## 6. 三方怎麼接入
 
-- 兩個 agent 不互相即時傳訊息，也不等對方回覆。（規則）
-- 交接寫成 issue 留言：`daw note --issue <編號> --to <對方>` 或 `daw release --note`。對方下次開工 `daw inbox` 讀到，也看得到 GitHub 上的留言。（daw）
-- 留言要讓沒參與的人也看得懂：做到哪、下一步、注意事項；不寫資料禁區的內容。（規則）
+| 誰 | 讀 | 寫 |
+|---|---|---|
+| Claude Code（Mac mini） | 本 skill；`gh issue view`、`gh pr view` | 用 `gh` 留言、加標籤、開 PR、審查 |
+| Codex CLI（Mac mini） | 同一份 skill（symlink 共用） | 同上。workspace-write 沙箱預設不能上網，`gh` 需要 Guan 核准，或由 Guan 決定開放網路 |
+| Codex（雲端，ChatGPT 裡的 Codex） | repo | 依 OpenAI 說明可以推程式碼、開 PR；能否寫 issue 留言未查證 |
+| ChatGPT app | 依 OpenAI 說明，GitHub app 只能讀 repo、分析與搜尋程式碼 | 不能直接寫 GitHub：起草 issue 或交接內容，由 Guan 貼上或交給 Codex／Claude 建立 |
+| Guan（手機） | GitHub app | 開 issue、回答 `needs:guan`、合併 |
 
-## 4. 意見衝突：負責人決定自己的卡，人做最終仲裁
+## 7. 需要人決定
 
-| 規則 | 保證 |
-|---|---|
-| 負責人對自己的卡有最終決定權。另一方不能改寫或回退，只能留言或開新卡。 | daw（只有持有者能改狀態）、規則 |
-| Review 選配、不擋 complete 或 merge。要求修改會在 GitHub 開一張修正卡給原作者。 | daw |
-| 同一張卡的修正超過 2 輪仍有意見，自動標成 `status:needs-human`。 | daw |
-| 架構、規格、或兩邊都要改的爭議，任一方 `daw escalate`。 | 規則判斷，daw 執行 |
-| `status:needs-human` 的卡 agent 不能認領或改狀態；這個標籤只承認人的 GitHub 帳號移除，其他帳號移除會被加回。 | daw |
-| 人在 GitHub 上做決定：移除 `status:needs-human` 表示可以繼續；改 `agent:` 標籤換負責人；關閉表示不做或已完成。 | GitHub |
-| 人在 GitHub 改了負責人、關閉 issue、或拿掉 `status:claimed`，daw 下次同步就放掉本機的鎖。 | daw（GitHub 贏） |
-| 人不在時，任何一方都沒有決定權；等人決定的卡停在那裡，雙方繼續做其他卡。 | 規則與 daw |
+- 架構或規格分歧、超過 2 輪修改、超出範圍的變更、資料或權限相關：加 `needs:guan`。
+- 寫法：問題一句、選項（各一行，含代價）、建議與理由。
+- `needs:guan` 由 Guan 移除，代表已決定；agent 不移除。
+- 長期有效的決定記進 Notion 決策紀錄或 repo 的 decisions 文件，issue 只貼連結。
 
-## 帳號分離（仲裁鎖要有效的前提）
+## 8. 權限與資料
 
-daw 靠「是誰移除了標籤」來判斷是不是人的決定。如果 agent 用的是人自己的 GitHub 帳號，就分不出來。所以：
+- agent 不 merge、不推 main、不改 repo 設定或權限。
+- 資料禁區由各專案的 AGENTS.md 定義，不寫進 issue、PR、留言、commit。
+- 本協定和專案既有規範衝突時，以專案規範為準。
 
-- agent 寫 GitHub 時用另一個帳號（例如一個機器人帳號，設成 repo 協作者），透過 `DAW_GH_TOKEN` 或 Mac mini 上 `gh` 登入的帳號提供。
-- 人只用自己的帳號，在手機或網頁上做決定。
+## 9. 擴充
 
-## 收工時一定要做
-
-1. commit 目前進度，不留未提交的改動。
-2. `daw complete`、`daw release` 或 `daw heartbeat` 其中之一。
-3. 有需要對方知道的事，用 `daw note --to`。
-
-## 權限與資料
-
-- 專案既有的安全規範優先。
-- 不 push、不改權限、不安裝東西，除非人明確說要。
-- 不繞過 daw 改 issue 狀態或本機狀態檔。
-- 只有人能做的事，agent 不代做，也不標成是人做的。
+v1 刻意不做的機制，以及什麼問題出現時才加回，見 `references/extensions.md`。
