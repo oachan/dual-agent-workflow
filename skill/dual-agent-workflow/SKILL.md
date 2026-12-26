@@ -22,7 +22,7 @@ Claude Code 和 Codex 讀的是同一個 skill 資料夾。規則在 [references
 2. **認領後記住認領代號。** `daw claim` 會印出一個代號，之後 heartbeat、release、submit、complete、block 都要加 `--token`。代號失效表示你的鎖已被收回，立刻停手並看 `daw inbox`。
 3. **一張卡一個負責人（`agent:` 標籤）。** 不改別人的卡，只留言或開新卡。
 4. **主線的卡不能被支線的卡擋住。** 遇到就 `daw escalate`。
-5. **One Task, One Branch, One PR。** 一張卡一個分支、一個 PR；修正沿用同一個分支與 PR，不另開審查報告 PR。agent 不 merge，合併只由人做。
+5. **One Task, One Branch, One PR。** 一張卡一個分支、一個 PR；修正沿用同一個分支與 PR，不另開審查報告 PR。agent 不 merge、不直接推 main，合併只由人做。
 6. **`status:needs-human` 的卡只有人能決定。** daw 會擋 agent 的指令；v1 沒有身分驗證，所以 agent 絕對不能自己去 GitHub 拿掉這個標籤。
 
 ## 每次開工

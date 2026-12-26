@@ -33,13 +33,13 @@ v1 兩個 agent 都用 Mac mini 上 `gh` 登入的帳號（目前就是你的帳
 - GitHub 分不出是你還是 agent 拿掉 `status:needs-human`，所以「只有你能解除」是規則約束。
 - 不能對自己開的 PR 正式 Approve，審查結果改用 PR 標籤加留言。
 
-之後要身分保證，再做 protocol.md 第 6 節 B：一個權限限定、只裝在目標 repo 的 GitHub App。
+之後要身分保證，再做 protocol.md 第 6 節 B，設計見 `docs/github-app-design.md`。
 
 在 repo 建立這些標籤（手機或網頁都可以）：
 
 `agent:claude`、`agent:codex`、`status:claimed`、`status:review`、`status:blocked`、`status:needs-human`、`review:approved`、`review:changes-requested`
 
-建議在 main 開 branch protection：要求透過 PR 合併、禁止 force push。agent 本來就不 merge，這只是保險。
+v1 不升級 GitHub Pro，也不靠 branch protection（私人 repo 的 branch protection 需要付費方案）。「agent 不 merge、不推 main」由 skill 規則約束，不是 GitHub 強制。
 
 ## 4. Codex 沙箱設定（兩項，請你自己決定）
 

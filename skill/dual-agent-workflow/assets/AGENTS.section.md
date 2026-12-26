@@ -17,7 +17,7 @@
 4. <主線> 的卡不能被 <支線> 的卡擋住；遇到就 `daw escalate`。
 5. One Task, One Branch, One PR：開發完 push、開 PR（`Closes #<issue>`），`daw submit --pr <PR>` 後就接下一張卡，不等審查。
 6. 另一方在同一個 PR 上審查，用 `daw review approve|changes` 記錄結果（v1 用 PR 標籤代替 GitHub 正式 Approve）。修正沿用同一分支與 PR，超過 2 輪自動交給仲裁者。
-7. Agent 不 merge、不關閉 PR；合併只由仲裁者做。
+7. Agent 不 merge、不關閉 PR、不直接推 main；合併只由仲裁者做。
 8. `status:needs-human` 只有仲裁者能解除；agent 不能用 daw 動這些卡，也絕對不能自己去 GitHub 拿掉標籤（v1 沒有身分驗證）。
 9. 本專案既有規範和這段衝突時，以既有規範為準。
 

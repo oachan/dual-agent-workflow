@@ -39,7 +39,7 @@
 ### 4. 開發與審查：One Task, One Branch, One PR
 - 開發者開分支、開 PR（`Closes #issue`），`daw submit --pr N` 後就去做下一張卡，不等審查。
 - 另一方在同一個 PR 上審查；要修改就在同一分支與 PR 上修，不另開審查報告 PR。
-- 角色可互換：誰開發，另一方審查。agent 不 merge，合併只由你做。
+- 角色可互換：誰開發，另一方審查。agent 不 merge、不直接推 main，合併只由你做。v1 不用 branch protection，這條由規則約束。
 - 兩個 agent 目前都用你的 GitHub 帳號，GitHub 不允許對自己的 PR 正式 Approve，所以 v1 用 `review:approved`／`review:changes-requested` 標籤加留言代替。
 
 ### 5. 意見衝突
@@ -50,7 +50,7 @@
 
 | | A：防止兩邊同時認領（v1 已實作） | B：只有你能核准（v1 未實作） |
 |---|---|---|
-| 做法 | 本機 SQLite 原子認領、認領代號、lease 逾時、fencing token | 權限限定的 GitHub App 當 agent 身分，驗證是誰移除 `status:needs-human` |
+| 做法 | 本機 SQLite 原子認領、認領代號、lease 逾時、fencing token | 兩個權限限定的 GitHub App 當 agent 身分，驗證是誰移除 `status:needs-human`（設計見 docs/github-app-design.md） |
 | 需要另一個 GitHub 帳號？ | 不需要 | 不需要真人機器人帳號，用 GitHub App |
 | 跨機器 | 只在設計文件（Git ref compare-and-swap） | — |
 

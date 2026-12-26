@@ -1,5 +1,6 @@
 """End-to-end tests for daw v3 against a fake GitHub. Run: python3 -m unittest discover -s tests"""
 import json
+import sqlite3
 import os
 import re
 import shlex
@@ -218,6 +219,30 @@ class DawTest(unittest.TestCase):
         st = self.load(); st["issues"]["4"]["blocked_by"] = [2]; self.save()
         self.ok("sync")
         self.assertIn("新的相依", self.ok("inbox", "--as", "codex"))
+
+    def test_two_owners_or_removed_claimed_label_revoke_lock(self):  # M4
+        self.claim(1, "claude")
+        self.human("POST", "issues/1/labels", {"labels": ["agent:codex"]})
+        self.ok("sync")
+        self.assertIn("負責人是 claude, codex", self.ok("inbox", "--as", "claude"))
+        self.assertIn("目前沒有人持有卡", self.ok("locks"))
+        self.claim(4, "codex", "lib/")
+        self.human("DELETE", "issues/4/labels/status%3Aclaimed")
+        self.ok("sync")
+        self.assertIn("進行中標籤被移除", self.ok("inbox", "--as", "codex"))
+
+    def test_second_flusher_waits_while_first_holds_send_right(self):  # M3
+        self.claim(2, "codex", "tests/", offline=True)
+        db = self.ok("where").split("狀態檔：")[1].strip()
+        con = sqlite3.connect(db)
+        con.execute("INSERT OR REPLACE INTO meta VALUES('flusher','other')")
+        con.execute("INSERT OR REPLACE INTO meta VALUES('flusher_until',?)", (str(self.clock + 60),))
+        con.commit(); con.close()
+        self.ok("sync")
+        self.assertNotIn("status:claimed", self.labels(2))  # held by the other sender: nothing sent twice
+        self.clock += 121
+        self.ok("sync")
+        self.assertIn("status:claimed", self.labels(2))
 
     # --- B is out of scope: needs-human enforced for daw commands only ---
 

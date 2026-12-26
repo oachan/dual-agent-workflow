@@ -96,9 +96,9 @@
 
 - agent 絕對不能自己在 GitHub 上移除 `status:needs-human`、改 `agent:` 標籤或關閉 issue。
 - 標籤一旦在 GitHub 上被移除，daw 就當作人的決定。
-- agent 不 merge PR、不對 PR 按 Approve；審查結果只用 `review:` 標籤與留言。
+- agent 不 merge PR、不直接推 main、不對 PR 按 Approve；審查結果只用 `review:` 標籤與留言。v1 不靠 branch protection，這也是規則約束。
 
-**B（之後選配）：** 建一個權限只限 Issues、只裝在目標 repo 的 GitHub App，當作 agent 的身分；daw 只用 App 的短效 token 寫 GitHub，再驗證 `status:needs-human` 的移除者是你的帳號 ID。不需要另開真人機器人帳號。兩個 agent 各用自己的 App 身分後，審查者才能在 GitHub 上正式 Approve／Request changes，你也能在 branch protection 要求審查通過才能合併。如果還要防範不受信任的本機程式，需要一個獨立的受信任服務來驗證決定。
+**B（之後選配，排在 daw 正確性之後）：** 兩個權限限定、只裝在目標 repo 的 GitHub App（`oachan-claude[bot]`、`oachan-codex[bot]`）當作 agent 的身分；daw 用短效 installation token 寫 GitHub，私鑰不進 repo 或 skill，再驗證 `status:needs-human` 的移除者是你的帳號 ID。設計見 repo 的 `docs/github-app-design.md`。不需要另開真人機器人帳號。兩個 agent 各用自己的 App 身分後，審查者才能在 GitHub 上正式 Approve／Request changes，你也能在 branch protection 要求審查通過才能合併。如果還要防範不受信任的本機程式，需要一個獨立的受信任服務來驗證決定。
 
 ## 收工時一定要做
 
