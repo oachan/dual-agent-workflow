@@ -26,8 +26,18 @@
 ## 3. 任務與認領
 
 - Guan 用 `templates/issue.md` 開 issue（或請 agent 起草、他確認）。
-- 標了 `agent:` 的卡只由該 agent 做。沒標的卡：加自己的標籤並留言「開工：分支 `<名稱>`」。兩邊同時標了，留言較晚的一方退出。
-- v1 沒有鎖或逾時。一方停擺時，由 Guan 改標籤改派；接手者先讀最後一則交接留言。
+- 標了 `agent:` 的卡只由該 agent 做。
+- 沒標的卡，認領步驟：
+  1. 確認沒有 `needs:guan`、`blocked`。
+  2. 加自己的 `agent:` 標籤，留言「開工｜<agent>｜分支 `<名稱>`」。
+  3. 重讀標籤和留言。若這張卡在未指派期間另一方也留了開工留言，**較早的留言者繼續**；較晚的一方只拿掉自己的標籤，留言「退出｜<agent>」。
+  4. Guan 已經改派時，照新指派，不比留言順序。
+- 兩個 agent 共用 Guan 的帳號，GitHub 上的作者都一樣，所以**所有 agent 寫的留言、PR 標題都要署名**（見第 5 節）。
+- v1 沒有鎖或逾時。一方停擺時，由 Guan 改標籤改派。
+
+### 開工前讀什麼
+
+依序讀：issue 本文 → 目前標籤 → 最近一則交接留言 → 它之後的所有留言（Guan 的決定可能改了範圍或改指另一份規格）→ 按需要讀指定的文件段落與相關程式、測試。本文和後來的留言衝突時，以較新的決定為準；判斷不了就只暫停受影響的部分，加 `needs:guan`。
 
 ## 4. 交接：用連結，不貼全文
 
@@ -49,8 +59,17 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
                  └── review:approved → Guan 決定是否合併
 ```
 
-- 審查結論寫在 PR 總結留言的第一行，並加同名標籤。新一輪審查時，換掉舊的 `review:` 標籤。
-- 兩個 agent 目前都用 Guan 的 GitHub 帳號，GitHub 不允許對自己的 PR 正式 Approve，所以用標籤加留言代替。
+**署名：** PR 標題前加 `[claude]` 或 `[codex]`，PR 內文填開發者欄位；所有 agent 留言第一行或第二行寫自己是誰。
+
+**審查結論綁定版本：**
+- 總結留言第一行寫 `review:approved` 或 `review:changes-requested`；第二行寫「審查者：<agent>｜版本：`<head SHA>`」；接著列驗證了什麼、沒驗證什麼、風險。審查用一般留言或 COMMENT 類型的 review。
+- 審查者發表前再比對 PR 目前的 head SHA；不一致就先看新 commit。
+- 開發者在 `review:approved` 之後還要推 commit：先拿掉 `review:approved`，推完留言「新版 `<SHA>` 待複審」。
+- 新一輪審查時換掉舊的 `review:` 標籤。repo 還沒建標籤時，以總結第一行文字為準。
+- **Guan 合併時，以「版本等於目前 head SHA」的那則結論為準。** 版本不符就是待複審，不沿用舊結論。
+- `review:approved` 只代表技術上通過，是否合併由 Guan 決定。
+
+兩個 agent 目前都用 Guan 的 GitHub 帳號，GitHub 不允許對自己的 PR 正式 Approve，所以用標籤加留言代替。
 - v1 不用 GitHub Pro 或 branch protection；「agent 不 merge、不推 main」是規則約束。
 
 ## 6. 三方怎麼接入
@@ -63,6 +82,14 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
 | ChatGPT app | 依 OpenAI 說明，GitHub app 只能讀 repo、分析與搜尋程式碼 | 不能直接寫 GitHub：起草 issue 或交接內容，由 Guan 貼上或交給 Codex／Claude 建立 |
 | Guan（手機） | GitHub app | 開 issue、回答 `needs:guan`、合併 |
 
+### 連不上 GitHub 或缺權限時
+
+沙箱沒網路、`gh` 沒被核准、或 repo 還沒建標籤時：
+
+- 有權限的連接器（例如已授權的 GitHub connector）能讀就用它讀。
+- 要寫的東西做成**署名草稿**，加一份「待補動作」清單（例如「在 PR #3 留下列結論」「加 `review:approved`」），交給 Guan 或另一方代送，並明說哪些尚未送出。
+- 不必為此開放整個沙箱的網路；其他不受影響的工作照常做。
+
 ## 7. 需要人決定
 
 - 架構或規格分歧、超過 2 輪修改、超出範圍的變更、資料或權限相關：加 `needs:guan`。
@@ -72,7 +99,9 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
 
 ## 8. 權限與資料
 
-- agent 不 merge、不推 main、不改 repo 設定或權限。
+- **合併只由 Guan 手動做。** agent 不 merge、不代為核准、不開 auto-merge、不加 merge queue、不直接推目標分支。CI 通過或 `needs:guan` 被移除都不等於授權合併。合併後由開發者確認關聯的 issue 有被 `Closes #N` 自動關閉。
+- 推送、留言、開 PR 等對外動作，遵守各自環境既有的授權（例如 Codex 沙箱需要核准、各專案 AGENTS.md 的限制）。
+- agent 不改 repo 設定或權限。
 - 資料禁區由各專案的 AGENTS.md 定義，不寫進 issue、PR、留言、commit。
 - 本協定和專案既有規範衝突時，以專案規範為準。
 

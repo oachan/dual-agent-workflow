@@ -20,27 +20,32 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 ## 開工
 
-1. 只讀 issue 裡列出的連結；不要從頭讀整個 repo 或整份 Notion。
-2. 只做標了自己 `agent:` 標籤的 issue。沒有負責人的 issue：先加自己的標籤並留言「開工」與分支名；如果另一方已經標了，你退出。
+1. 依序讀：issue 本文、目前標籤、最近一則交接留言，以及它之後的留言（Guan 的決定可能改了範圍）。再按需要讀其中指定的文件段落與相關程式、測試；不要從頭讀整個 repo 或整份 Notion。
+2. 本文和後來的留言衝突時，以較新的決定為準；看不出來就只暫停受影響的部分，加 `needs:guan` 問。
 3. 有 `needs:guan` 或 `blocked` 的 issue 不要開工。
+4. 只做標了自己 `agent:` 標籤的 issue。沒有負責人的 issue：加自己的標籤，留言「開工｜<agent>｜分支 `<名稱>`」，再重讀標籤和留言。這段期間另一方也留了開工留言時，較早的留言者繼續，較晚的只拿掉自己的標籤並留言退出。Guan 已改派就照新指派。
 
 ## 開發
 
 1. **One Task, One Branch, One PR。** 分支 `<agent>/<issue 編號>-<簡述>`。
-2. 開 PR，內文用 `templates/pr.md`，寫 `Closes #<issue 編號>`，附測試證據。
+2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，寫 `Closes #<issue 編號>`，附測試證據。
 3. 開完 PR 就可以做下一張卡，不用等審查。
+4. 已經有 `review:approved` 又要推新 commit 時，先拿掉 `review:approved`，推完在 PR 留言「新版 `<SHA>` 待複審」。
 
 ## 審查（另一方）
 
 1. 在**同一個 PR** 上審查，逐行意見留在 PR 上。
-2. 總結留言第一行寫 `review:approved` 或 `review:changes-requested`，並加上同名標籤。
-3. 要求修改時，開發者在同一分支、同一 PR 修正。超過 2 輪就加 `needs:guan`。
-4. 不能審查自己開的 PR。角色可互換：誰開發，另一方審查。
+2. 發表前再確認 PR 的 head SHA 和你審查的版本一致；不一致就重看新的 commit。
+3. 總結留言第一行寫 `review:approved` 或 `review:changes-requested`，第二行寫「審查者：<agent>｜版本：`<SHA>`」，接著列驗證了什麼、沒驗證什麼、風險。有標籤就加同名標籤；repo 還沒建標籤時以第一行文字為準。
+4. 要求修改時，開發者在同一分支、同一 PR 修正。超過 2 輪就加 `needs:guan`。
+5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。角色可互換：誰開發，另一方審查。
+6. `review:approved` 只代表技術上通過，不代表可以合併。
 
 ## 交接與停工
 
 - 中途停下（額度快用完、卡住、交給對方）：在 issue 留言，用 `templates/handoff.md`，10 行以內。
 - 不必寫已經在 PR、commit 或連結裡的內容。
+- 連不上 GitHub、沒有權限或缺標籤時：把要送的留言寫成署名草稿，列出還沒做的動作（例如「加 `review:approved`」），交給 Guan 或另一方代送，並明說哪些尚未送出。其他不受影響的工作照常做。
 
 ## 需要人決定
 
@@ -50,6 +55,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 ## 絕對不要
 
-- 不 merge、不直接推 main、不關閉別人的 issue 或 PR。合併只由人做。
+- 不 merge、不直接推 main、不開 auto-merge、不加 merge queue、不關閉別人的 issue 或 PR。合併只由 Guan 手動做；CI 通過或 `needs:guan` 被移除都不等於可以合併。
+- 推送、留言等對外動作照各自環境既有的授權（例如 Codex 沙箱要核准）。
 - 不移除 `needs:guan`；那是人的決定。
 - 不把資料禁區（個資、憑證、客戶或郵件資料）寫進 issue、PR、留言或 commit。

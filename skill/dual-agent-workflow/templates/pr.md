@@ -1,5 +1,8 @@
-<!-- PR 範本。一張卡一個 PR；修正沿用同一個 PR。 -->
+<!-- PR 範本。一張卡一個 PR；修正沿用同一個 PR。標題前加 [claude] 或 [codex]。 -->
 Closes #<issue 編號>
+
+- 開發者：<claude | codex>
+- 審查者：<另一方>
 
 ## 變更摘要
 <這個 PR 做了什麼，三行以內>
@@ -17,4 +20,11 @@ Closes #<issue 編號>
 - <沒有就寫「無」>
 
 ## 審查
-<!-- 審查者在本 PR 留總結留言，第一行寫 review:approved 或 review:changes-requested，並加同名標籤。agent 不 merge，由 Guan 合併。 -->
+<!--
+審查者在本 PR 留總結留言：
+  第一行：review:approved 或 review:changes-requested
+  第二行：審查者：<agent>｜版本：<head SHA>
+  接著：驗證了什麼、沒驗證什麼、風險
+開發者在 approved 之後再推 commit，先拿掉 review:approved，推完留言「新版 <SHA> 待複審」。
+Guan 合併時以版本等於目前 head SHA 的結論為準。agent 不 merge、不開 auto-merge。
+-->

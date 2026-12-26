@@ -16,7 +16,10 @@
 
 1. 確認 repo 是私人的，issue 不放資料禁區的內容。
 2. 建立 6 個標籤：`agent:claude`、`agent:codex`、`needs:guan`、`blocked`、`review:approved`、`review:changes-requested`。
-3. 複製範本：`templates/issue.md` → `.github/ISSUE_TEMPLATE/task.md`（已含 GitHub 範本需要的 frontmatter），`templates/pr.md` → `.github/pull_request_template.md`。
+3. 範本：目標是 `.github/ISSUE_TEMPLATE/task.md`（來源 `templates/issue.md`，已含 GitHub 範本需要的 frontmatter）與 `.github/pull_request_template.md`（來源 `templates/pr.md`）。
+   - 先檢查兩個目的檔是否已存在。不存在才複製。
+   - 已存在時不覆蓋：只提出要補的段落（用 diff 給人看），保留原本的驗收、資安等清單與專案例外。
+   - 再次導入時，已經有的段落不重複插入。
 
 ## 3. 專案檔案
 

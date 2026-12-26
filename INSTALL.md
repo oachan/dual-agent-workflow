@@ -41,6 +41,8 @@ ln -s "$SKILL" ~/.agents/skills/dual-agent-workflow    # Codex 個人 skill
 - 每次需要時核准在沙箱外執行（預設，較安全）。
 - 在 `~/.codex/config.toml` 的 `[sandbox_workspace_write]` 開 `network_access = true`（沙箱內所有指令都能上網）。
 
+沒被核准或沒有網路時，不必開全域網路：Codex 能用已授權的 GitHub connector 讀就用它讀；要寫的內容做成署名草稿加待補動作清單，交給 Guan 或 Claude 代送（protocol.md 第 6 節「連不上 GitHub 或缺權限時」）。
+
 PR #1 審查時 Codex 實測：在 worktree 裡 `git commit` 會因無法建立 `index.lock` 失敗，commit 也需要核准在沙箱外執行。
 
 ## 6. ChatGPT
