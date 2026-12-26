@@ -1,64 +1,61 @@
 ---
 name: dual-agent-workflow
-description: Claude Code 與 Codex 在同一個 repo 平行分工的流程與 daw CLI。GitHub Issues 是任務、相依、狀態與仲裁的唯一來源；daw 在本機用 SQLite 做原子認領、lease 逾時回收與仲裁鎖。在開工或收工、認領或交接 issue、請對方 review、意見衝突、或另一個 agent 停擺時使用。
+description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在同一個 GitHub repo 分工時使用：用 GitHub Issue 交接任務與脈絡，用 PR 交付成果與交叉審查，長期脈絡以連結指向 Notion 與 repo 內的 Markdown。開工、交接、開 PR、審查、需要人決定時載入。
 ---
 
-# 雙 Agent 協作（dual-agent-workflow v2）
+# 跨 Agent 協作協定
 
-Claude Code 和 Codex 讀的是同一個 skill 資料夾。規則在 [references/protocol.md](references/protocol.md)，以四件事為主軸：自主性、分工與進度、溝通、意見衝突。
+目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（Guan）派工並做最終決定。完整規則見 `references/protocol.md`。
 
-## 誰說了算
+## 脈絡放哪裡
 
-| 事情 | 來源 |
-|---|---|
-| 有哪些任務、內容、相依（blocked by）、狀態、負責人、留言、關閉 | **GitHub Issues** |
-| 誰正持有哪張卡、lease 到期時間、等人決定的卡不能動 | **daw（本機 SQLite）** |
+| 內容 | 放哪裡 | issue／PR 裡怎麼寫 |
+|---|---|---|
+| 長期規劃、需求、架構、決策 | Notion | 放連結加一行摘要，不貼全文 |
+| 技術設計、實作規格 | repo 內 Markdown | 放檔案路徑與段落 |
+| 任務、交接、進度、待確認問題 | GitHub Issue | 用 `templates/issue.md`、`templates/handoff.md` |
+| 實作成果、測試證據、審查 | GitHub PR | 用 `templates/pr.md` |
 
-兩邊不一致時，GitHub 贏。只有一個例外：`status:needs-human` 只能由人的 GitHub 帳號移除，agent 移除會被 daw 加回。
+讀不到某個 Notion 頁面時，在 issue 留言請人補上，或請寫的人在連結旁補 3–5 行摘要。
 
-## 最重要的規則
+## 開工
 
-1. **只透過 daw 改 issue 的狀態。** 不要直接用 gh 或網頁改 label、指派或關閉 issue。
-2. **一張卡一個負責人（`agent:` 標籤）。** 認領後不用等對方同意就能做到完成；不改別人的卡，只留言或開新卡。
-3. **主線的卡不能被支線的卡擋住。** 遇到就 `daw escalate`。
-4. **`status:needs-human` 的卡只有人能動。**
+1. 依序讀：issue 本文、目前標籤、最近一則交接留言，以及它之後的留言（Guan 的決定可能改了範圍）。再按需要讀其中指定的文件段落與相關程式、測試；不要從頭讀整個 repo 或整份 Notion。
+2. 本文和後來的留言衝突時，以較新的決定為準；看不出來就只暫停受影響的部分，加 `needs:guan` 問。
+3. 有 `needs:guan` 或 `blocked` 的 issue 不要開工。
+4. 只做標了自己 `agent:` 標籤的 issue。沒有負責人的 issue：加自己的標籤，留言「開工｜<agent>｜分支 `<名稱>`」，再重讀標籤和留言。這段期間另一方也留了開工留言時，較早的留言者繼續，較晚的只拿掉自己的標籤並留言退出。Guan 已改派就照新指派。
 
-## 每次開工
+## 開發
 
-```
-daw inbox --as <你>                          # 讀給你的交接
-daw status                                   # 同步並看進度
-daw claim <issue 編號> --as <你> --scope <路徑>
-```
+1. **One Task, One Branch, One PR。** 分支 `<agent>/<issue 編號>-<簡述>`。
+2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，寫 `Closes #<issue 編號>`，附測試證據。
+3. 開完 PR 就可以做下一張卡，不用等審查。
+4. 已經有 `review:approved` 又要推新 commit 時，先拿掉 `review:approved`，推完在 PR 留言「新版 `<SHA>` 待複審」。
 
-工作中每次 commit 或至少每幾小時跑一次 `daw heartbeat --as <你>`。
+## 審查（另一方）
 
-## 每次收工或額度快用完
+1. 在**同一個 PR** 上審查，逐行意見留在 PR 上。
+2. 發表前再確認 PR 的 head SHA 和你審查的版本一致；不一致就重看新的 commit。
+3. 總結留言第一行寫 `review:approved` 或 `review:changes-requested`，第二行寫「審查者：<agent>｜版本：`<SHA>`」，接著列驗證了什麼、沒驗證什麼、風險。有標籤就加同名標籤；repo 還沒建標籤時以第一行文字為準。
+4. 要求修改時，開發者在同一分支、同一 PR 修正。超過 2 輪就加 `needs:guan`。
+5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。角色可互換：誰開發，另一方審查。
+6. `review:approved` 只代表技術上通過，不代表可以合併。
 
-- 做完：`daw complete <編號> --as <你> --note "做了什麼"`（會關閉 issue）
-- 沒做完：先 commit（可 WIP），再 `daw release <編號> --as <你> --note "做到哪、下一步"`
-- 要交代對方：`daw note "內容" --issue <編號> --to <對方> --as <你>`
+## 交接與停工
 
-## 其他情況
+- 中途停下（額度快用完、卡住、交給對方）：在 issue 留言，用 `templates/handoff.md`，10 行以內。
+- 不必寫已經在 PR、commit 或連結裡的內容。
+- 連不上 GitHub、沒有權限或缺標籤時：把要送的留言寫成署名草稿，列出還沒做的動作（例如「加 `review:approved`」），交給 Guan 或另一方代送，並明說哪些尚未送出。其他不受影響的工作照常做。
 
-| 情況 | 指令 |
-|---|---|
-| 請對方看（選配，不擋） | `daw request-review <編號> --as <你>` |
-| 幫對方 review | `daw review <編號> pass` 或 `daw review <編號> changes --note "問題與驗收"` |
-| 外部原因卡住 | `daw block <編號> --reason "..."` |
-| 需要人決定 | `daw escalate <編號> --reason "..."` |
-| 新增工作 | `daw add "標題" --owner <誰> --body "..."` |
-| 連不上 GitHub | 照常操作，變更會排隊；之後 `daw sync` |
+## 需要人決定
 
-`daw` 是這個資料夾裡的 `scripts/daw.py`；沒裝到 PATH 時用 `python3 <這個資料夾>/scripts/daw.py`，Claude Code 可用 `${CLAUDE_SKILL_DIR}` 代表這個資料夾。`--as` 也可以改用環境變數 `DAW_AS`。
+- 加 `needs:guan`，在 issue 寫：問題、選項、你的建議與理由。一次只問一個最重要的問題。
+- 不要等；去做其他不受影響的卡。
+- 人的決定如果長期有效，記進 Notion 決策紀錄（或 repo 的 decisions 文件），issue 貼連結。
 
-## 導入專案
+## 絕對不要
 
-先讀 [references/adopt.md](references/adopt.md)：只附加、先提案、人同意才寫；不覆蓋既有的 `AGENTS.md`、`CLAUDE.md`、`TASKS.md` 或安全規範。
-
-## 任何專案都不能做的事
-
-- 專案既有規範和這份 skill 衝突時，以專案規範為準。
-- 不 push、不改權限、不安裝東西，除非人明確說要。
-- 不繞過 daw 直接改 issue 狀態或本機狀態檔。
-- 不把專案的資料禁區內容寫進 issue、留言或 commit。
+- 不 merge、不直接推 main、不開 auto-merge、不加 merge queue、不關閉別人的 issue 或 PR。合併只由 Guan 手動做；CI 通過或 `needs:guan` 被移除都不等於可以合併。
+- 推送、留言等對外動作照各自環境既有的授權（例如 Codex 沙箱要核准）。
+- 不移除 `needs:guan`；那是人的決定。
+- 不把資料禁區（個資、憑證、客戶或郵件資料）寫進 issue、PR、留言或 commit。
