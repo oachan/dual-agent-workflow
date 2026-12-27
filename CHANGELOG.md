@@ -2,6 +2,12 @@
 
 版號規則見 `skill/dual-agent-workflow/references/versioning.md`。最新的在最上面。
 
+## 4.1.0（尚未發布）
+
+- 加入只留在本機的工作的交接與審查流程：`references/local-only.md`、`templates/local-handoff.md`。
+
+**專案要做的事：** 需要時在 `.gitignore` 加 `/.handoff/`；其他不必改。
+
 ## 4.0.0（尚未發布）
 
 第一個有版號的版本。從 4 開始，是為了避開先前的稱呼：daw 時期叫 v2、v3，之後的協作協定又自稱 v1。

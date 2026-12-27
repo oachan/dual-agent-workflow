@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：4.0.0-dev
+版本：4.1.0-dev
 
 目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（Guan）派工並做最終決定。本頁是摘要；完整規則以 `references/protocol.md` 為準。
 
@@ -56,6 +56,10 @@ Codex 在 repo Markdown 記錄可實作的設計，交接時附規格段落、�
 4. 要求修改時，開發者在同一分支、同一 PR 修正。每次 `review:changes-requested` 算一輪；第三次仍不能通過時，改加 `needs:guan`。
 5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。預設由 Codex 審查 Claude Code 的開發 PR。若 Guan 改派或 Codex 開設計文件 PR，由另一方審查。
 6. `review:approved` 只代表技術上通過，不代表可以合併。
+
+## 只留在本機的工作
+
+內容沒有推到 GitHub 時，先分清楚是程式還是資料不能進 Git。程式可以進就走 PR；真的不能進，用本機交接包加檔案雜湊審查，結論寫在 issue。照 `references/local-only.md` 做。
 
 ## 交接與停工
 

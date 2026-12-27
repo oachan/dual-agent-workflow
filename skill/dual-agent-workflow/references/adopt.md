@@ -25,6 +25,7 @@
 
 - `AGENTS.md`：檔尾附加 `assets/AGENTS.section.md` 填好的區塊，原內容不動。沒有就新建。
 - `CLAUDE.md`：沒有就新建（`assets/CLAUDE.md`）；有的話只在第一行加 `@AGENTS.md`。
+- `.gitignore`：需要本機交接包時，加一行 `/.handoff/`。
 - 既有任務清單（例如 TASKS.md）：保留原檔。列出要轉成 issue 的項目，人同意後才建立。之後狀態以 issue 為準；TASKS.md 裡的狀態欄怎麼處理，也用 diff 提案。
 
 全部用 diff 給人看，同意後才寫入。
