@@ -27,8 +27,9 @@ labels: []
 <僅本機 | 皆可> <!-- 需要 Mac mini 上未進 Git 的檔案時填「僅本機」，雲端 agent 不認領 -->
 
 ## 分工
+- 母單：<需求 Issue 寫「本張」；子單寫 #<母單編號>；沒有母單的技術工作寫「無」>
 - 開發：claude（標 `agent:claude`）
-- 審查：codex
+- 審查：codex；母單由 codex 判斷完成並關閉
 <!-- Guan 改派時依實際分工填寫。 -->
 
 ## 待 Guan 確認
