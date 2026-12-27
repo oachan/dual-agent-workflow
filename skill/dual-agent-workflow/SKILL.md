@@ -1,6 +1,6 @@
 ---
 name: dual-agent-workflow
-description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在同一個 GitHub repo 分工時使用：用 GitHub Issue 交接任務與脈絡，用 PR 交付成果與交叉審查，需求設計到驗收都在同一張母單 Issue。開工、交接、開 PR、審查、需要人決定時載入。
+description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在同一個 GitHub repo 分工時使用：用 GitHub Issue 交接任務與脈絡，用 PR 交付成果並由人合併，需求設計到驗收都在同一張母單 Issue。開工、交接、開 PR、審核母單、需要人決定時載入。
 ---
 
 # 跨 Agent 協作協定
@@ -13,12 +13,12 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 - **PR 數量要少。** 同一個目標、會一起發布的修改放同一個 PR。需要不同時間定案，或必須能單獨退回時才分開。
 - **一次只請專案負責人合併一個 PR。** 有先後相依的，後面的先留草稿。
-- **只在需要專案負責人動作時找專案負責人：** 等合併、`needs:owner`，或有資料與權限風險。審查往返由兩個 agent 自己完成，範圍內可復原的決定自己做並記在 PR。
+- **只在需要專案負責人動作時找專案負責人：** 等合併、`needs:owner`，或有資料與權限風險。母單審核往返由兩個 agent 自己完成，範圍內可復原的決定自己做並記在 PR。
 
 ## 預設分工
 
-- **Codex 負責設計與審查**：建立並維護母單，和專案負責人討論後寫下範圍與驗收情境，再依決議範圍審查 Claude Code 的 PR。
-- **Claude Code 負責開發**：接手母單，自行處理子單，實作、測試、開 PR、附驗證證據並修正審查意見。
+- **Codex 負責設計與審核母單**：建立並維護母單，和專案負責人討論後寫下範圍與驗收情境，工作合併後對照驗收情境審核並關閉母單。不審 PR。
+- **Claude Code 負責開發**：接手母單，自行處理子單，實作、測試、開 PR，自行檢查並附驗證證據。
 - 專案負責人可明確改派。未改派時，Codex 不接手實作，Claude Code 遇到規格缺口時交回 Codex 釐清。重大取捨由專案負責人決定。
 
 ## 脈絡放哪裡
@@ -28,7 +28,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 | 提案、設計取捨、決議、驗收情境 | 母單 Issue | 內文寫最新決議，要能獨立閱讀 |
 | 隨程式維護的技術文件 | repo 內 Markdown，和程式放同一個 PR | 放檔案路徑與段落 |
 | 任務、交接、進度、待確認問題 | GitHub Issue | 用 `templates/issue.md`、`templates/handoff.md` |
-| 實作成果、測試證據、審查 | GitHub PR | 用 `templates/pr.md` |
+| 實作成果、測試證據、自行檢查結果 | GitHub PR | 用 `templates/pr.md` |
 
 外部連結若有人讀不到，在旁邊補 3–5 行摘要。
 
@@ -41,7 +41,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 5. 看 issue 的「執行環境」。標「僅本機」而你在雲端，就不要認領。
 6. 只做標了自己 `agent:` 標籤的 issue。未指派的 issue 只認領已授權、且符合目前角色的。認領時，加自己的標籤，留言「開工｜<agent>｜分支 `<名稱>`｜skill `<版號>`」，再重讀標籤和留言。這段期間另一方也留了開工留言時，較早的留言者繼續，較晚的只拿掉自己的標籤並留言退出。專案負責人已改派就照新指派。
 7. 用自己的 git worktree 工作；不在對方的工作目錄切換分支或留下修改。
-8. 審查者開工時，先看有「待審」留言的母單，以及有 `review:requested` 的 PR。
+8. Codex 開工時，先看有 `review:requested` 或「待審」留言的母單。
 
 ## 母單與子單
 
@@ -51,33 +51,23 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 2. 專案負責人核准後，Codex 在母單寫明範圍、決議日期與驗收情境，再標 `agent:claude` 分派。沒有回覆不算核准。只有影響產品行為、資料權限或難以回頭的設計才請專案負責人審查，集中一次問。
 3. 被分派後，在 issue 簡短留言，或留下關聯的子單、commit 或 PR，讓人查得到已接手。
 4. **子單由 Claude Code 自行處理與關閉**，不逐張請審、不逐張通知。小工作用勾選清單即可。
-5. Claude Code 確認工作都完成並滿足母單的驗收情境後，**在母單請 Codex 審查一次**，附 PR、head SHA、逐項對照與測試結果。
-6. 合併後由 Codex 對照驗收情境並關閉母單；Claude Code 不關母單。
+5. PR 由專案負責人合併後，Claude Code 確認工作都完成並滿足母單，**在母單請 Codex 審核一次**並加 `review:requested`，附 PR、合併後的 commit、逐項對照與測試結果。
+6. Codex 只審母單：符合就關閉；有缺就列出來並拿掉標籤，由 Claude Code 補完再請審。Claude Code 不關母單。
 7. 有歧義或需求變更，都寫在同一張母單；重大取捨加 `needs:owner`。核准前以原範圍為準。
 8. 任何人都可以自行開 Issue，不必經過 Codex 或掛母單。開 Issue 不等於授權實作，分派後才開工。範圍外的新問題先比對 open 的 issue，沒有才另開。
 
 ## 開發
 
 1. **一張子單最多一個分支、一個 PR。** 同一目標的幾張子單可以共用一個 PR。分支 `<agent>/<issue 編號>-<簡述>`。
-2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。對母單寫 `Refs #<編號>`；`Closes #<編號>` 只用在完成的子單，或沒有母單的技術工作。有母單時，等母單完成再請審；沒有母單的 PR 加 `review:requested`。
-3. 開完 PR 就可以做下一張卡，不用等審查。
-4. 已經有 `review:approved` 又要推新 commit 時，先拿掉 `review:approved`，推完改加 `review:requested`，並在 PR 留言「新版 `<SHA>` 待複審」。修正審查意見後也一樣。
-
-## 審查（另一方）
-
-1. 在**同一個 PR** 上審查，逐行意見留在 PR 上。
-2. 發表前再確認 PR 的 head SHA 和你審查的版本一致；不一致就重看新的 commit。
-3. 總結留言第一行寫 `review:approved` 或 `review:changes-requested`，第二行寫「審查者：<agent>｜版本：`<SHA>`｜skill `<版號>`」，接著列驗證了什麼、沒驗證什麼、風險。有標籤就加同名標籤，並拿掉 `review:requested`；repo 還沒建標籤時以第一行文字為準。
-4. 要求修改時，開發者在同一分支、同一 PR 修正。每次 `review:changes-requested` 算一輪；第三次仍不能通過時，改加 `needs:owner`。
-5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。預設由 Codex 審查 Claude Code 的開發 PR。若專案負責人改派由 Codex 開發，就由 Claude Code 審查。
-6. `review:approved` 只代表技術上通過，不代表可以合併。
-7. 沒有審查過的 PR，不請專案負責人合併。
+2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。對母單寫 `Refs #<編號>`；`Closes #<編號>` 只用在完成的子單，或沒有母單的技術工作。
+3. **自行檢查，不請 Codex 審 PR：** 測試通過、讀過完整 diff、確認沒有資料禁區內容，在 PR 寫明結果、沒驗證的部分與 head SHA，再請專案負責人合併。之後又推 commit 就重新檢查。
+4. 開完 PR 就可以做下一張卡，不用等合併。
 
 ## 交接與停工
 
 - 中途停下（額度快用完、卡住、交給對方）：在 issue 留言，用 `templates/handoff.md`，10 行以內。
 - 不必寫已經在 PR、commit 或連結裡的內容。
-- 連不上 GitHub、沒有權限或缺標籤時：把要送的留言寫成署名草稿，列出還沒做的動作（例如「加 `review:approved`」），交給專案負責人或另一方代送，並明說哪些尚未送出。其他不受影響的工作照常做。
+- 連不上 GitHub、沒有權限或缺標籤時：把要送的留言寫成署名草稿，列出還沒做的動作（例如「加 `review:requested`」），交給專案負責人或另一方代送，並明說哪些尚未送出。其他不受影響的工作照常做。
 
 ## 需要人決定
 

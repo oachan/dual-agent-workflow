@@ -1,11 +1,9 @@
 <!-- PR 範本。一張子單最多一個 PR，同一目標的子單可以共用一個；修正沿用同一個 PR。標題前加 [claude] 或 [codex]。 -->
 Refs #<母單編號>
 Closes #<子單編號>
-<!-- 母單只用 Refs，由 Codex 關閉。Closes 只用在完成的子單或沒有母單的技術工作，每張各寫一行；沒有就刪掉。有母單時，母單完成後在母單請審一次，不在 PR 重複通知；沒有母單才加 review:requested。 -->
+<!-- 母單只用 Refs，由 Codex 關閉。Closes 只用在完成的子單或沒有母單的技術工作，每張各寫一行；沒有就刪掉。-->
 
-<!-- 專案負責人改派時依實際角色調整，作者不得自審。 -->
 - 開發者：claude
-- 審查者：codex
 
 ## 變更摘要
 <這個 PR 做了什麼，三行以內>
@@ -22,12 +20,11 @@ Closes #<子單編號>
 ## 風險與未做
 - <沒有就寫「無」>
 
-## 審查
-<!--
-審查者在本 PR 留總結留言：
-  第一行：review:approved 或 review:changes-requested
-  第二行：審查者：<agent>｜版本：<head SHA>｜skill <版號>
-  接著：驗證了什麼、沒驗證什麼、風險
-開發者在 approved 之後再推 commit，先拿掉 review:approved，推完改加 review:requested 並留言「新版 <SHA> 待複審」。
-專案負責人合併時以版本等於目前 head SHA 的結論為準。agent 不 merge、不開 auto-merge。
--->
+## 自行檢查
+<!-- 請專案負責人合併前完成。PR 不經 Codex 審核；Codex 在合併後只審核母單。 -->
+- [ ] 對照驗收情境，結果寫在上面
+- [ ] 測試通過；沒驗證的部分已列在風險
+- [ ] 讀過完整 diff，沒有範圍外的修改
+- [ ] 沒有資料禁區內容
+- 檢查的版本：`<head SHA>`｜skill `<版號>`
+- 怎麼退回：<例如 revert 這個 PR；有資料變更就寫步驟>

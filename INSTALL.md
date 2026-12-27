@@ -25,12 +25,12 @@ ln -s "$SKILL" ~/.agents/skills/dual-agent-workflow    # Codex 個人 skill
 
 ## 3. 每個要用的 repo
 
-照 `skill/dual-agent-workflow/references/adopt.md`：建 7 個標籤、複製 issue／PR 範本、在 AGENTS.md 附加協作區塊。全部先給專案負責人看 diff，同意後才寫。
+照 `skill/dual-agent-workflow/references/adopt.md`：建 5 個標籤、複製 issue／PR 範本、在 AGENTS.md 附加協作區塊。全部先給專案負責人看 diff，同意後才寫。
 
 ## 4. 身分與權限（現行版的取捨）
 
 - 兩個 agent 都用本機 `gh` 登入的帳號（專案負責人的帳號），不需要 bot 帳號。
-- 代價：GitHub 不允許對自己的 PR 正式 Approve，所以審查用 `review:` 標籤加留言；也分不出是誰移除了 `needs:owner`，只能靠規則。
+- 代價：分不出是誰移除了 `needs:owner`，只能靠規則。
 - 依 GitHub 官方文件，私人 repo 的 branch protection 需要 GitHub Pro 以上；現行版不升級，「agent 不 merge、不推 main」靠規則。
 
 ## 5. Codex 沙箱
