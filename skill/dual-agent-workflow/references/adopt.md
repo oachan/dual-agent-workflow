@@ -31,4 +31,4 @@
 
 ## 4. 更新專案區塊
 
-區塊在 `<!-- dual-agent-workflow:begin v1 -->` 與 `<!-- dual-agent-workflow:end -->` 之間。skill 升版時只替換這兩個標記之間的內容，保留專案設定與例外，用 diff 給人看，同意後才寫入。
+區塊在 `<!-- dual-agent-workflow:begin v<版號> -->` 與 `<!-- dual-agent-workflow:end -->` 之間。導入時把 `<版號>` 換成 `SKILL.md` 標題下的版號；早期區塊寫的是 `v1`，視為舊版。skill 升版時連同版號替換這兩個標記之間的內容，保留專案設定與例外，用 diff 給人看，同意後才寫入。

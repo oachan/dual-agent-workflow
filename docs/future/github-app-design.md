@@ -1,12 +1,12 @@
 # GitHub App 身分設計（將來選配，尚未實作）
 
-狀態：**只有設計，不在 v1。** 只有在「需要證明決定是 Guan 做的」或「需要正式 Approve」真的成為問題時才考慮。原本是配合 daw v3 寫的，daw 的實作留在分支 `claude/daw-v3-mutex-pr-flow`。
+狀態：**只有設計，不在現行版。** 只有在「需要證明決定是 Guan 做的」或「需要正式 Approve」真的成為問題時才考慮。原本是配合 daw v3 寫的，daw 的實作留在分支 `claude/daw-v3-mutex-pr-flow`。
 
 ## 1. 要解決的問題
 
-v1 兩個 agent 都用 Guan 的帳號寫 GitHub，造成三個缺口：
+現行版的兩個 agent 都用 Guan 的帳號寫 GitHub，造成三個缺口：
 
-| 缺口 | v1 的狀況 |
+| 缺口 | 現行版的狀況 |
 |---|---|
 | 誰移除了 `needs:guan` | GitHub 分不出是 Guan 還是 agent，只能靠規則 |
 | 審查結果 | 不能對自己的 PR 正式 Approve，只能用 `review:` 標籤與留言 |
@@ -44,15 +44,15 @@ Mac mini：daw
 
 ## 4. 已知限制與取捨
 
-- **沒有 GitHub Pro，合併權限仍是規則約束。** 依 GitHub 官方文件，私人 repo 的 protected branches 要 GitHub Pro、Team 或 Enterprise。App 有 Contents 寫入權就能透過 API merge，所以「agent 不 merge、不推 main」在 v1 和 B 都靠 skill 規則；B 只讓違規在 GitHub 上看得出是哪個 agent。
+- **沒有 GitHub Pro，合併權限仍是規則約束。** 依 GitHub 官方文件，私人 repo 的 protected branches 要 GitHub Pro、Team 或 Enterprise。App 有 Contents 寫入權就能透過 API merge，所以「agent 不 merge、不推 main」在現行版和 B 都靠 skill 規則；B 只讓違規在 GitHub 上看得出是哪個 agent。
 - **本機程式可信度：** 私鑰在 Mac mini 上，任何能讀 Keychain 的本機程式都能冒用 App。若要防範，需要獨立的受信任服務代簽 token，不在這次範圍。
 - **JWT 簽章：** 需要 RS256。Python 標準函式庫沒有 RSA，推論可改用 macOS 內建的 `openssl` 指令簽章，維持「只用標準函式庫與 gh」；未驗證。
 - **Codex 沙箱：** Codex 拿不到網路也讀不到 Keychain 是預期行為；它只排隊，由能連線的一方用 codex App 身分送出。
-- **v1 的 git push：** 目前 push 走 Mac mini 上既有的 git 憑證（Guan 的身分）。改由 App token push 是 B 的第二步，可以分開做。
+- **現行版的 git push：** 目前 push 走 Mac mini 上既有的 git 憑證（Guan 的身分）。改由 App token push 是 B 的第二步，可以分開做。
 
 ## 5. 導入順序（之後）
 
-1. 先確認 v1 協定實際用起來確實需要身分保證；需要時再把 daw（分支 `claude/daw-v3-mutex-pr-flow`）或更簡單的工具加回來。
+1. 先確認現行協定實際用起來確實需要身分保證；需要時再把 daw（分支 `claude/daw-v3-mutex-pr-flow`）或更簡單的工具加回來。
 2. 建兩個 App，只裝在測試 repo，私鑰放 Keychain（由 Guan 操作）。
 3. daw 加 `auth` 模組與 actor→App 對應；先只用於 issue 寫入，再加仲裁驗證。
 4. 審查改用正式 PR review。

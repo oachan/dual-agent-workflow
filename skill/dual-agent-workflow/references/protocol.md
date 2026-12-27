@@ -1,4 +1,4 @@
-# 協作規則（protocol v1）
+# 協作規則
 
 **原則：先建立協作協定，再依實際遇到的問題補機制。** 每條規則都靠 agent 自己遵守；GitHub 只負責讓狀態看得到。
 
@@ -32,11 +32,11 @@
 - 設計交接附規格段落、範圍、驗收條件與風險。設計卡用 `agent:codex`，開發卡用 `agent:claude`。同卡換階段由 Guan 或經授權的交接者切換負責標籤，保留交接紀錄。規格缺口交回 Codex 釐清。
 - 沒標的卡只認領符合目前角色的工作，認領步驟：
   1. 確認沒有 `needs:guan`、`blocked`。
-  2. 加自己的 `agent:` 標籤，留言「開工｜<agent>｜分支 `<名稱>`」。
+  2. 加自己的 `agent:` 標籤，留言「開工｜<agent>｜分支 `<名稱>`｜skill `<版號>`」。
   3. 重讀標籤和留言。若這張卡在未指派期間另一方也留了開工留言，**較早的留言者繼續**；較晚的一方只拿掉自己的標籤，留言「退出｜<agent>」。
   4. Guan 已經改派時，照新指派，不比留言順序。
 - 兩個 agent 共用 Guan 的帳號，GitHub 上的作者都一樣，所以**所有 agent 寫的留言、PR 標題都要署名**（見第 5 節）。
-- v1 沒有鎖或逾時。一方停擺時，由 Guan 改標籤改派。
+- 現行版沒有鎖或逾時。一方停擺時，由 Guan 改標籤改派。
 
 ### 開工前讀什麼
 
@@ -62,10 +62,10 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
                  └── review:approved → Guan 決定是否合併
 ```
 
-**署名：** PR 標題前加 `[claude]` 或 `[codex]`，PR 內文填開發者欄位；所有 agent 留言第一行或第二行寫自己是誰。
+**署名：** PR 標題前加 `[claude]` 或 `[codex]`，PR 內文填開發者欄位；所有 agent 留言第一行或第二行寫自己是誰。開工、交接與審查結論另附 skill 版號，看得出雙方是否用同一版。
 
 **審查結論綁定版本：**
-- 總結留言第一行寫 `review:approved` 或 `review:changes-requested`；第二行寫「審查者：<agent>｜版本：`<head SHA>`」；接著列驗證了什麼、沒驗證什麼、風險。審查用一般留言或 COMMENT 類型的 review。
+- 總結留言第一行寫 `review:approved` 或 `review:changes-requested`；第二行寫「審查者：<agent>｜版本：`<head SHA>`｜skill `<版號>`」；接著列驗證了什麼、沒驗證什麼、風險。審查用一般留言或 COMMENT 類型的 review。
 - 審查者發表前再比對 PR 目前的 head SHA；不一致就先看新 commit。
 - 開發者在 `review:approved` 之後還要推 commit：先拿掉 `review:approved`，推完留言「新版 `<SHA>` 待複審」。
 - 新一輪審查時換掉舊的 `review:` 標籤。repo 還沒建標籤時，以總結第一行文字為準。
@@ -73,7 +73,7 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
 - `review:approved` 只代表技術上通過，是否合併由 Guan 決定。
 
 兩個 agent 目前都用 Guan 的 GitHub 帳號，GitHub 不允許對自己的 PR 正式 Approve，所以用標籤加留言代替。
-- v1 不用 GitHub Pro 或 branch protection；「agent 不 merge、不推 main」是規則約束。
+- 現行版不用 GitHub Pro 或 branch protection；「agent 不 merge、不推 main」是規則約束。
 
 ## 6. 三方怎麼接入
 
@@ -108,6 +108,10 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
 - 資料禁區由各專案的 AGENTS.md 定義，不寫進 issue、PR、留言、commit。
 - 本協定和專案既有規範衝突時，以專案規範為準。
 
-## 9. 擴充
+## 9. 版號
 
-v1 刻意不做的機制，以及什麼問題出現時才加回，見 `references/extensions.md`。
+版號、升版條件、升級與退版見 `references/versioning.md`。
+
+## 10. 擴充
+
+現行版刻意不做的機制，以及什麼問題出現時才加回，見 `references/extensions.md`。

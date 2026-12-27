@@ -9,6 +9,7 @@
 ## 二、一致性
 - [ ] `SKILL.md`、`references/protocol.md`、`assets/AGENTS.section.md`、`README.md`、`INSTALL.md` 的規則互不矛盾（標籤、審查流程、誰能 merge）。
 - [ ] 6 個標籤在各處名稱一致。
+- [ ] 改到 skill 資料夾的 PR 已更新 `SKILL.md` 的版號與 `CHANGELOG.md`，升的段位符合 `references/versioning.md`。
 - [ ] SKILL.md frontmatter 只有 `name`、`description`（Codex 的要求）。
 
 ## 三、可用性

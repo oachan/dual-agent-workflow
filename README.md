@@ -15,6 +15,8 @@ Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
    Claude Code ─┘ └─ Codex          ChatGPT：規劃與起草（GitHub 只能讀）
 ```
 
+版號寫在 `SKILL.md` 標題下，每版的差異見 `CHANGELOG.md`。
+
 ## 預設分工
 
 - **Codex 負責設計與審查**，釐清需求、架構、介面、範圍、驗收條件與測試情境，交付規格後依規格審查 Claude Code 的 PR。
@@ -26,7 +28,7 @@ Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
 - 脈絡用連結指向 Notion 與 repo 文件，不貼全文；交接 10 行以內。
 - One Task, One Branch, One PR。開發者開完 PR 就做下一張卡。
 - 另一方在同一個 PR 審查；修正沿用同一個分支與 PR；超過 2 輪交給 Guan。
-- agent 不 merge、不推 main、不移除 `needs:guan`。v1 不用 branch protection，這些都是規則約束。
+- agent 不 merge、不推 main、不移除 `needs:guan`。現行版不用 branch protection，這些都是規則約束。
 
 ## 目錄
 
@@ -36,10 +38,11 @@ skill/dual-agent-workflow/        ← 兩邊共用的 skill（symlink 的目標�
   references/protocol.md          ← 完整規則
   references/adopt.md             ← 導入既有專案
   references/extensions.md        ← 什麼問題出現時加回什麼機制
+  references/versioning.md        ← 版號、升版與退版
   templates/issue.md, pr.md, handoff.md
   assets/AGENTS.section.md, CLAUDE.md
 docs/future/github-app-design.md  ← 將來選配
-INSTALL.md / REVIEW.md
+INSTALL.md / REVIEW.md / CHANGELOG.md
 ```
 
 ## 刻意不做的事
