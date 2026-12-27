@@ -15,7 +15,7 @@
 ## 2. GitHub 準備（由人做，或人同意後做）
 
 1. 確認 repo 是私人的，issue 不放資料禁區的內容。
-2. 建立 7 個標籤：`agent:claude`、`agent:codex`、`needs:guan`、`blocked`、`review:requested`、`review:approved`、`review:changes-requested`。
+2. 建立 7 個標籤：`agent:claude`、`agent:codex`、`needs:owner`、`blocked`、`review:requested`、`review:approved`、`review:changes-requested`。
 3. 範本：目標是 `.github/ISSUE_TEMPLATE/task.md`（來源 `templates/issue.md`，已含 GitHub 範本需要的 frontmatter）與 `.github/pull_request_template.md`（來源 `templates/pr.md`）。
    - 先檢查兩個目的檔是否已存在。不存在才複製。
    - 已存在時不覆蓋：只提出要補的段落（用 diff 給人看），保留原本的驗收、資安等清單與專案例外。
