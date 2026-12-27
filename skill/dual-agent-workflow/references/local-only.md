@@ -6,7 +6,7 @@
 
 | 情況 | 怎麼審查 | 版本依據 |
 |---|---|---|
-| 分支已 commit、還沒 push，內容可以進 Git | Guan 同意後 push，走一般 PR。暫時不能 push 時，另一方在同一台電腦看 `git diff main...<分支>`，結論寫在 issue | commit SHA |
+| 分支已 commit、還沒 push，內容可以進 Git | 專案負責人同意後 push，走一般 PR。暫時不能 push 時，另一方在同一台電腦看 `git diff main...<分支>`，結論寫在 issue | commit SHA |
 | 程式放在被忽略的資料夾，但本身不含資料禁區內容 | 把程式移到受 Git 管理的資料夾，走 PR；資料留在原處 | PR 的 head SHA |
 | 內容真的不能進 Git | 用第 2 節的本機交接包 | `SHA256SUMS` 的雜湊 |
 
@@ -14,7 +14,7 @@
 
 ## 2. 本機交接包
 
-放在 repo 內的 `.handoff/<issue 編號>-<簡述>/`。建立前先執行 `git check-ignore -q .handoff/x`；沒有被忽略就先停，請 Guan 同意把 `/.handoff/` 加進 `.gitignore`。
+放在 repo 內的 `.handoff/<issue 編號>-<簡述>/`。建立前先執行 `git check-ignore -q .handoff/x`；沒有被忽略就先停，請專案負責人同意把 `/.handoff/` 加進 `.gitignore`。
 
 | 檔案 | 內容 |
 |---|---|
@@ -40,7 +40,7 @@ find r1 -type f | wc -l; wc -l < r1.SHA256SUMS   # 兩個數字要相同；-c �
 3. 審查者核對兩層雜湊，把 `r1/` 複製到暫存目錄，讀過程式後才用假資料執行。無法確定與真實資料、網路隔離時，只做靜態審查，並寫明沒有執行。
 4. 審查者在 issue 寫結論，格式和 PR 一樣：第一行 `review:approved` 或 `review:changes-requested`；第二行「審查者：<agent>｜版本：本機 r1 `<雜湊>`｜skill `<版號>`」。細節若含敏感路徑或內容，只寫在 `review-r1.md`。
 5. 要修改時，開發者另做 `r2/`，不覆蓋 `r1/`。輪數算法和 PR 相同。
-6. 通過後由 Guan 驗收。之後子單由 Claude Code 關閉，母單由 Codex 判斷完成並關閉。用真實資料執行前，先核對正式檔案和通過的版本雜湊相同。
+6. 通過後由專案負責人驗收。之後子單由 Claude Code 關閉，母單由 Codex 判斷完成並關閉。用真實資料執行前，先核對正式檔案和通過的版本雜湊相同。
 
 `review:` 標籤只用在 PR，所以本機工作以留言第一行為準。待審的本機工作，審查者從標「僅本機」且有「待審」留言的 issue 找。
 

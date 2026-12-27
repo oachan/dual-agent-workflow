@@ -3,7 +3,7 @@ Refs #<母單編號>
 Closes #<子單編號>
 <!-- 母單只用 Refs，由 Codex 關閉。Closes 只用在完成的子單或沒有母單的技術工作，每張各寫一行；沒有就刪掉。開好後加 review:requested，並在母單留言請 Codex 審查。 -->
 
-<!-- Guan 改派時依實際角色調整，作者不得自審。 -->
+<!-- 專案負責人改派時依實際角色調整，作者不得自審。 -->
 - 開發者：claude
 - 審查者：codex
 
@@ -29,5 +29,5 @@ Closes #<子單編號>
   第二行：審查者：<agent>｜版本：<head SHA>｜skill <版號>
   接著：驗證了什麼、沒驗證什麼、風險
 開發者在 approved 之後再推 commit，先拿掉 review:approved，推完改加 review:requested 並留言「新版 <SHA> 待複審」。
-Guan 合併時以版本等於目前 head SHA 的結論為準。agent 不 merge、不開 auto-merge。
+專案負責人合併時以版本等於目前 head SHA 的結論為準。agent 不 merge、不開 auto-merge。
 -->
