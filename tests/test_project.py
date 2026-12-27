@@ -216,10 +216,63 @@ class T(unittest.TestCase):
         self.assertEqual((self.fake / "labels").read_text(), "bug\n")
         self.go("init", "--apply")
 
+    def test_existing_temp_named_files_survive(self):
+        names = [f"{d}{n}.daw-tmp" for d, n in (("", "AGENTS.md"), ("", "CLAUDE.md"), (".github/", "pull_request_template.md"))]
+        for n in names:
+            self.put(n, f"我的檔案 {n}")
+        self.put("AGENTS.md", "原本\n")
+        listing = lambda: sorted(str(p.relative_to(self.r)) for p in self.r.rglob("*") if ".git" not in p.relative_to(self.r).parts)
+        intact = lambda: [self.assertEqual(self.text(n), f"我的檔案 {n}") for n in names]
+        before = listing()
+        if os.geteuid():
+            os.chmod(self.r / ".github", 0o500)  # 寫到一半失敗
+            try:
+                self.go("init", "--apply", code=2)
+            finally:
+                os.chmod(self.r / ".github", 0o700)
+            self.assertEqual(listing(), before)
+            intact()
+        for _ in range(2):  # 成功、重跑
+            self.go("init", "--apply")
+            intact()
+            self.assertEqual(listing(), sorted(before + ["CLAUDE.md", ".github/ISSUE_TEMPLATE", ".github/ISSUE_TEMPLATE/task.md", ".github/pull_request_template.md"]))
+
+    def test_conflicting_flow_rules(self):
+        bad = ["Codex 必須審查每一個 PR。", "需求需先在 Notion 核准。", "PR 開好後，由 Codex 審查，不必等其他人。", "Every pull request must be reviewed by Codex.", "Approval in Jira is required before work starts.", "設計要經外部平台批准才能開工"]
+        fine = ["PR 不經 Codex 審核。", "Codex 不審 PR。", "不需要在 Notion 核准。", "Codex 審核母單。", "Notion 放長期規劃。", "PR 由專案負責人核准後合併。"]
+        self.put("AGENTS.md", "\n".join(bad + fine) + "\n")
+        self.go("init", "--apply")
+        self.assertTrue(self.text("AGENTS.md").startswith("\n".join(bad + fine) + "\n"))
+        for cmd in ("init", "check"):
+            out = self.go(cmd, code=0 if cmd == "init" else 3)
+            self.assertEqual(sorted(set(map(int, re.findall(r"AGENTS\.md:(\d+)", out)))), list(range(1, len(bad) + 1)), out)
+
+    def test_claude_references(self):
+        code = "```md\n@AGENTS.md\n```\n~~~~\n~~~\n@AGENTS.md\n~~~~\n    @AGENTS.md\n用 `@AGENTS.md` 引用\n<!-- @AGENTS.md -->\n"
+        for text, state in ((f"@AGENTS.md\n中間\n@AGENTS.md\n{code}", "衝突"), ("@AGENTS.md\n規則見 @./AGENTS.md。\n", "衝突"), (f"@AGENTS.md\n{code}", "完成"), ("規則見 @AGENTS.md。\n", "完成")):
+            self.put("CLAUDE.md", text)
+            out = self.go("init", "--apply", code=1 if state == "衝突" else 0)
+            self.assertIn(f"[{state}] CLAUDE.md", out, text)
+            self.assertEqual(self.text("CLAUDE.md"), text)
+        self.put("CLAUDE.md", "@AGENTS.md\n中間\n@AGENTS.md\n")
+        self.assertIn("第 1、3 行", self.go("check", code=1))
+        self.put("CLAUDE.md", code)
+        self.go("init", "--apply")
+        self.assertEqual(self.text("CLAUDE.md"), "@AGENTS.md\n\n" + code)
+
+    def test_linked_worktree(self):
+        self.put("a.md", "x")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x")
+        self.git("worktree", "add", "-q", str(self.t / "wt"))
+        (self.t / "wt/sub").mkdir()
+        self.go("init", "--apply", cwd=self.t / "wt/sub")
+        self.assertTrue((self.t / "wt/AGENTS.md").is_file())
+        self.assertFalse((self.r / "AGENTS.md").exists())
+
     def test_old_rules_are_listed(self):
         self.put("CLAUDE.md", "@AGENTS.md\n提交 PR 供 Codex 審查。\n")
-        self.put("docs/engineering-workflow.md", "先開設計卡\n")
-        self.git("add", "-A")
+        self.put("docs/engineering-workflow.md", "先開設計卡\n")  # 還沒 git add 也要查到
         out = self.go("init")
         self.assertIn("CLAUDE.md:2", out)
         self.assertIn("docs/engineering-workflow.md:1", out)

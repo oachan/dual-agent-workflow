@@ -28,7 +28,7 @@ python3 <skill 目錄>/scripts/project.py check           # 唯讀檢查
 | 項目 | 不存在時 | 已存在時 |
 |---|---|---|
 | `AGENTS.md` 協作區塊 | 附加在檔尾，沒有檔案就新建 | 舊版原文就更新，保留專案設定與例外；共用規則被改過就列為衝突 |
-| `CLAUDE.md` | 新建（`assets/CLAUDE.md`） | 只在第一行加 `@AGENTS.md`；已引用就不動 |
+| `CLAUDE.md` | 新建（`assets/CLAUDE.md`） | 只在第一行加 `@AGENTS.md`；已引用就不動，重複引用列為衝突 |
 | `.github/ISSUE_TEMPLATE/task.md`、`.github/pull_request_template.md` | 從 `templates/` 複製 | 舊版原文就更新；專案自己的範本保留不動，列出少了哪些段落 |
 | 5 個標籤 | 建立 | 不動 |
 
@@ -47,7 +47,7 @@ python3 <skill 目錄>/scripts/project.py check           # 唯讀檢查
 腳本只提醒，不改這些：
 
 - 既有任務清單（例如 TASKS.md）：保留原檔。列出要轉成 issue 的項目，專案負責人同意後才建立。之後狀態以 issue 為準；原本的狀態欄怎麼處理，用 diff 提案。
-- 既有的工作流程文件：腳本會列出可能不同的地方（例如要求 Codex 審 PR、另開設計卡、舊標籤），它只比對字詞，要自己看過前後文，再用 diff 提案改成一致。
+- 既有的工作流程文件：腳本會列出可能不同的地方（例如要求 Codex 審 PR、先在其他平台核准、另開設計卡、舊標籤），它只比對字詞，要自己看過前後文，再用 diff 提案改成一致。
 
 ## 4. 更新專案區塊
 
