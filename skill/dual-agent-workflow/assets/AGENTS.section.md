@@ -18,12 +18,13 @@
 ### 核心規則
 1. 任務、交接、待確認問題在 GitHub Issue；成果、測試證據、審查在 PR。
 2. 脈絡用連結指向 Notion 與 repo 文件，不貼全文。開工依序讀 issue 本文、目前標籤、最近一則交接及之後的留言，再按需要讀指定段落；衝突時以較新的決定為準。
-3. 只做標了自己 `agent:` 標籤的卡；有 `needs:guan` 或 `blocked` 的不開工。認領空卡時留言「開工｜<agent>｜分支｜skill 版號」，同時認領時較早的留言者繼續。所有留言與 PR 標題都要署名。
-4. One Task, One Branch, One PR：分支 `<agent>/<issue>-<簡述>`，PR 寫 `Closes #<issue>`，附測試證據。開完 PR 就做下一張卡。
-5. 另一方在同一個 PR 審查，結論第一行寫 `review:approved` 或 `review:changes-requested`，第二行寫審查者、head SHA 與 skill 版號，並加標籤；approved 之後再推 commit 要先拿掉 approved。修正沿用同一 PR，超過 2 輪加 `needs:guan`。
+3. 只做標了自己 `agent:` 標籤的卡；有 `needs:guan` 或 `blocked` 的整張暫停，除非留言寫明不受影響的部分。標「僅本機」的卡，雲端 agent 不認領。認領空卡時留言「開工｜<agent>｜分支｜skill 版號」，同時認領時較早的留言者繼續。所有留言與 PR 標題都要署名。各用自己的 git worktree。
+4. One Task, One Branch, One PR：分支 `<agent>/<issue>-<簡述>`，附測試證據並加 `review:requested`。完成整張卡才寫 `Closes #<issue>`，否則寫 `Refs`。設計和開發各開一張卡。開完 PR 就做下一張卡。
+5. 另一方在同一個 PR 審查，結論第一行寫 `review:approved` 或 `review:changes-requested`，第二行寫審查者、head SHA 與 skill 版號，並加標籤；approved 之後再推 commit 要先拿掉 approved，改加 `review:requested`。修正沿用同一 PR，第三次仍不通過就加 `needs:guan`。
 6. 停工或交接時在 issue 留言，10 行以內。
-7. 不 merge、不推 main、不開 auto-merge、不移除 `needs:guan`；合併只由 Guan 手動做。
-8. 本專案既有規範和這段衝突時，以既有規範為準。
+7. 不 merge、不推 main、不開 auto-merge、不自行移除 `needs:guan`；合併只由 Guan 手動做。
+8. 本專案既有規範和這段衝突時，以既有規範為準；但合併只由 Guan 做、資料禁區是底線，只能更嚴。
+9. 任務狀態以 GitHub Issue 為準。Guan 在對話中的決定，由聽到的 agent 記到 issue。
 
 ### 專案例外
 - <沒有就寫「無」>

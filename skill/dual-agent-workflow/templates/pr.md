@@ -1,5 +1,6 @@
 <!-- PR 範本。一張卡一個 PR；修正沿用同一個 PR。標題前加 [claude] 或 [codex]。 -->
 Closes #<issue 編號>
+<!-- 沒有完成整張卡時，把 Closes 改成 Refs。開好後加 review:requested。 -->
 
 <!-- 設計文件 PR 或 Guan 改派時依實際角色調整，作者不得自審。 -->
 - 開發者：claude
@@ -26,6 +27,6 @@ Closes #<issue 編號>
   第一行：review:approved 或 review:changes-requested
   第二行：審查者：<agent>｜版本：<head SHA>｜skill <版號>
   接著：驗證了什麼、沒驗證什麼、風險
-開發者在 approved 之後再推 commit，先拿掉 review:approved，推完留言「新版 <SHA> 待複審」。
+開發者在 approved 之後再推 commit，先拿掉 review:approved，推完改加 review:requested 並留言「新版 <SHA> 待複審」。
 Guan 合併時以版本等於目前 head SHA 的結論為準。agent 不 merge、不開 auto-merge。
 -->

@@ -8,7 +8,7 @@
 | 一方停擺，卡片一直卡著 | Guan 改派；或「N 天沒更新可接手」 | lease 逾時回收 | 同上，lease／heartbeat |
 | 停擺的一方恢復後覆寫了新結果 | 恢復後先讀 issue 最新留言再動作 | fencing token | 同上，fence 與送出前核對 |
 | Codex 沒網路，交接送不出去 | Guan 核准 `gh`，或由 Claude 代貼 | 寫入排隊（outbox） | 同上 |
-| 需要證明決定是 Guan 做的，或要正式 Approve | 規則：agent 不移除 `needs:guan` | 兩個 GitHub App 身分 | `docs/future/github-app-design.md` |
+| 需要證明決定是 Guan 做的，或要正式 Approve | 規則：agent 不自行移除 `needs:guan` | 兩個 GitHub App 身分 | `docs/future/github-app-design.md` |
 | 交接寫太長、格式不一 | 範本與 10 行上限 | 產生交接文字的小腳本 | — |
 | 需要跨 repo 看全部進度 | 各 repo 用 label 篩選 | GitHub Projects | — |
 

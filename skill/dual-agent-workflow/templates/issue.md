@@ -21,11 +21,14 @@ labels: []
 ## 驗收條件
 - [ ] <可以檢查的條件，例如某個測試通過、某個指令輸出>
 
+## 執行環境
+<僅本機 | 皆可> <!-- 需要 Mac mini 上未進 Git 的檔案時填「僅本機」，雲端 agent 不認領 -->
+
 ## 分工
-- 設計：Codex
-- 開發與測試：Claude Code
-- 開發 PR 審查：Codex
-<!-- 依階段只掛一個負責標籤，設計用 agent:codex，開發用 agent:claude。Guan 改派時依實際分工填寫。 -->
+- 負責：<codex | claude>
+- 審查：<另一方>
+- 相關的設計卡或開發卡：#<issue>
+<!-- 設計和開發各開一張卡。預設設計卡用 agent:codex，開發卡用 agent:claude。 -->
 
 ## 待 Guan 確認
 <!-- 沒有就寫「無」。有的話加 needs:guan，格式：問題／選項（含代價）／建議 -->

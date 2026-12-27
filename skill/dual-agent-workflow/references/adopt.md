@@ -9,13 +9,13 @@
 | GitHub repo | 問人 |
 | 長期脈絡的 Notion 連結 | 問人 |
 | 技術設計文件位置 | 沿用 repo 既有（例如 `docs/`） |
-| 資料禁區 | 個資、憑證、客戶資料 |
+| 資料禁區 | 個資、憑證、客戶資料、郵件資料、持股資料 |
 | 只有人能做的事 | push main、權限、登入、付費操作、上線 |
 
 ## 2. GitHub 準備（由人做，或人同意後做）
 
 1. 確認 repo 是私人的，issue 不放資料禁區的內容。
-2. 建立 6 個標籤：`agent:claude`、`agent:codex`、`needs:guan`、`blocked`、`review:approved`、`review:changes-requested`。
+2. 建立 7 個標籤：`agent:claude`、`agent:codex`、`needs:guan`、`blocked`、`review:requested`、`review:approved`、`review:changes-requested`。
 3. 範本：目標是 `.github/ISSUE_TEMPLATE/task.md`（來源 `templates/issue.md`，已含 GitHub 範本需要的 frontmatter）與 `.github/pull_request_template.md`（來源 `templates/pr.md`）。
    - 先檢查兩個目的檔是否已存在。不存在才複製。
    - 已存在時不覆蓋：只提出要補的段落（用 diff 給人看），保留原本的驗收、資安等清單與專案例外。
@@ -25,7 +25,7 @@
 
 - `AGENTS.md`：檔尾附加 `assets/AGENTS.section.md` 填好的區塊，原內容不動。沒有就新建。
 - `CLAUDE.md`：沒有就新建（`assets/CLAUDE.md`）；有的話只在第一行加 `@AGENTS.md`。
-- 既有任務清單（例如 TASKS.md）：保留原檔。列出要轉成 issue 的項目，人同意後才建立。
+- 既有任務清單（例如 TASKS.md）：保留原檔。列出要轉成 issue 的項目，人同意後才建立。之後狀態以 issue 為準；TASKS.md 裡的狀態欄怎麼處理，也用 diff 提案。
 
 全部用 diff 給人看，同意後才寫入。
 

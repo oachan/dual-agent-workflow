@@ -9,7 +9,7 @@ Notion（長期規劃、需求、架構、決策）   repo Markdown（技術設�
               ▲ 連結                              ▲ 連結
               └──────────────┬───────────────────┘
 GitHub Issue：任務、交接脈絡、進度、待 Guan 確認（needs:guan）
-GitHub PR：實作成果、測試證據、交叉審查（review:approved / changes-requested）
+GitHub PR：實作成果、測試證據、交叉審查（review:requested / approved / changes-requested）
               ▲
 Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
    Claude Code ─┘ └─ Codex          ChatGPT：規劃與起草（GitHub 只能讀）
@@ -27,8 +27,8 @@ Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
 
 - 脈絡用連結指向 Notion 與 repo 文件，不貼全文；交接 10 行以內。
 - One Task, One Branch, One PR。開發者開完 PR 就做下一張卡。
-- 另一方在同一個 PR 審查；修正沿用同一個分支與 PR；超過 2 輪交給 Guan。
-- agent 不 merge、不推 main、不移除 `needs:guan`。現行版不用 branch protection，這些都是規則約束。
+- 另一方在同一個 PR 審查；修正沿用同一個分支與 PR；第三次仍不通過就交給 Guan。
+- agent 不 merge、不推 main、不自行移除 `needs:guan`。現行版不用 branch protection，這些都是規則約束。
 
 ## 目錄
 

@@ -26,7 +26,7 @@ ln -s "$SKILL" ~/.agents/skills/dual-agent-workflow    # Codex 個人 skill
 
 ## 3. 每個要用的 repo
 
-照 `skill/dual-agent-workflow/references/adopt.md`：建 6 個標籤、複製 issue／PR 範本、在 AGENTS.md 附加協作區塊。全部先給 Guan 看 diff，同意後才寫。
+照 `skill/dual-agent-workflow/references/adopt.md`：建 7 個標籤、複製 issue／PR 範本、在 AGENTS.md 附加協作區塊。全部先給 Guan 看 diff，同意後才寫。
 
 ## 4. 身分與權限（現行版的取捨）
 

@@ -1,6 +1,6 @@
 # 給審查者的清單
 
-審查在**開發者開的那個 PR 上**進行，不另開審查報告 PR。逐行意見留在 PR 上；總結留言第一行寫 `review:approved` 或 `review:changes-requested`，並加同名標籤。不 merge、不關閉 PR，合併由 Guan 決定。
+審查在**開發者開的那個 PR 上**進行，不另開審查報告 PR。逐行意見留在 PR 上；總結留言第一行寫 `review:approved` 或 `review:changes-requested`，並加同名標籤、拿掉 `review:requested`。不 merge、不關閉 PR，合併由 Guan 決定。
 
 ## 一、方向
 - [ ] 符合「跨 Agent 協作協定，不是 orchestration 平台」：沒有偷偷加回鎖、lease、自動仲裁或 App 身分。
@@ -8,7 +8,7 @@
 
 ## 二、一致性
 - [ ] `SKILL.md`、`references/protocol.md`、`assets/AGENTS.section.md`、`README.md`、`INSTALL.md` 的規則互不矛盾（標籤、審查流程、誰能 merge）。
-- [ ] 6 個標籤在各處名稱一致。
+- [ ] 7 個標籤在各處名稱一致。
 - [ ] 改到 skill 資料夾的 PR 已更新 `SKILL.md` 的版號與 `CHANGELOG.md`，升的段位符合 `references/versioning.md`。
 - [ ] SKILL.md frontmatter 只有 `name`、`description`（Codex 的要求）。
 

@@ -1,5 +1,7 @@
 # 協作規則
 
+這份是唯一的完整版。SKILL.md、AGENTS 區塊與 README 只放摘要；說法不同時以這份為準，並修正摘要。
+
 **原則：先建立協作協定，再依實際遇到的問題補機制。** 每條規則都靠 agent 自己遵守；GitHub 只負責讓狀態看得到。
 
 ## 1. 角色
@@ -12,35 +14,44 @@
 | 審查者（另一方） | 在同一個 PR 上審查並給結論 | 改開發者的分支（除非開發者在 PR 上請你改） |
 | ChatGPT | 規劃、討論、起草 issue 內容 | 直接寫 GitHub（見第 6 節） |
 
-## 2. 標籤（6 個）
+## 2. 標籤（7 個）
 
 | 標籤 | 用在 | 意思 |
 |---|---|---|
 | `agent:claude`、`agent:codex` | issue | 負責人，一張卡一個 |
 | `needs:guan` | issue 或 PR | 等 Guan 決定 |
 | `blocked` | issue | 外部原因卡住，寫明在等什麼 |
+| `review:requested` | PR | 開發者交出，等另一方審查 |
 | `review:approved` | PR | 審查者通過，等 Guan 合併 |
 | `review:changes-requested` | PR | 審查者要求修改 |
 
-狀態不另設標籤：issue 開著、沒有連到 PR 是待辦；有連到 PR 是進行或待審；issue 關閉是完成（PR 合併時由 `Closes #N` 關閉）或不做。
+其他狀態不另設標籤：issue 開著、沒有連到 PR 是待辦；有連到 PR 是進行中；issue 關閉是完成（PR 合併時由 `Closes #N` 關閉）或不做。
+
+**repo 還沒建標籤時：** 審查結論以留言第一行為準；需要 Guan 決定時，在 issue 標題前加 `[needs:guan]`，並在對話中告訴 Guan。
+
+**`needs:guan` 的效力：** 預設整張卡暫停。留言寫明「不受影響的部分」時，那部分可以繼續。
+
+**任務狀態以 GitHub Issue 為準。** 專案另有 TASKS.md 時，裡面只留不能公開的細節與 issue 編號，不寫狀態。既有 TASKS.md 的改法見 `adopt.md`。
 
 ## 3. 任務與認領
 
 - Guan 用 `templates/issue.md` 開 issue（或請 agent 起草、他確認）。
 - 標了 `agent:` 的卡只由該 agent 做。
 - 預設由 Codex 交付設計與驗收條件，Claude Code 開發，Codex 審查。設計文件 PR 由 Claude Code 審查。Guan 可明確改派。
-- 設計交接附規格段落、範圍、驗收條件與風險。設計卡用 `agent:codex`，開發卡用 `agent:claude`。同卡換階段由 Guan 或經授權的交接者切換負責標籤，保留交接紀錄。規格缺口交回 Codex 釐清。
+- 設計交接附規格段落、範圍、驗收條件與風險。設計卡用 `agent:codex`，開發卡用 `agent:claude`。**設計和開發各開一張卡，互相連結**，這樣設計 PR 合併時不會關掉開發任務。設計審查通過後，由 Codex 開開發卡並標 `agent:claude`；其他改派由 Guan 做。規格缺口交回 Codex 釐清。
 - 沒標的卡只認領符合目前角色的工作，認領步驟：
   1. 確認沒有 `needs:guan`、`blocked`。
   2. 加自己的 `agent:` 標籤，留言「開工｜<agent>｜分支 `<名稱>`｜skill `<版號>`」。
   3. 重讀標籤和留言。若這張卡在未指派期間另一方也留了開工留言，**較早的留言者繼續**；較晚的一方只拿掉自己的標籤，留言「退出｜<agent>」。
   4. Guan 已經改派時，照新指派，不比留言順序。
+- issue 的「執行環境」標「僅本機」時，雲端的 agent 不認領；檔案只在 Mac mini 上，雲端讀不到。
+- 在同一台電腦上，每個 agent 用自己的 git worktree，不在對方的工作目錄切換分支或留下修改。
 - 兩個 agent 共用 Guan 的帳號，GitHub 上的作者都一樣，所以**所有 agent 寫的留言、PR 標題都要署名**（見第 5 節）。
 - 現行版沒有鎖或逾時。一方停擺時，由 Guan 改標籤改派。
 
 ### 開工前讀什麼
 
-依序讀：issue 本文 → 目前標籤 → 最近一則交接留言 → 它之後的所有留言（Guan 的決定可能改了範圍或改指另一份規格）→ 按需要讀指定的文件段落與相關程式、測試。本文和後來的留言衝突時，以較新的決定為準；判斷不了就只暫停受影響的部分，加 `needs:guan`。
+依序讀：issue 本文 → 目前標籤 → 最近一則交接留言 → 它之後的所有留言（Guan 的決定可能改了範圍或改指另一份規格）→ 按需要讀指定的文件段落與相關程式、測試。本文和後來的留言衝突時，以較新的決定為準；判斷不了就加 `needs:guan`。
 
 ## 4. 交接：用連結，不貼全文
 
@@ -55,20 +66,24 @@
 ## 5. 開發與審查：One Task, One Branch, One PR
 
 ```
-issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→ X 接下一張卡
+issue（agent:X）→ X 開分支 → 開 PR（附測試證據，加 review:requested）→ X 接下一張卡
                                    │
                  另一方在同一個 PR 審查
-                 ├── review:changes-requested → X 在同一分支修正 → 再審（超過 2 輪 → needs:guan）
+                 ├── review:changes-requested → X 在同一分支修正 → 再審（第三次仍不通過 → needs:guan）
                  └── review:approved → Guan 決定是否合併
 ```
+
+**`Closes` 與 `Refs`：** PR 完成整張卡才寫 `Closes #N`；只完成一部分或只是相關，寫 `Refs #N`。
+
+**輪數：** 每次 `review:changes-requested` 算一輪。第三次仍不能通過時，不再退回，改加 `needs:guan` 並整理分歧。
 
 **署名：** PR 標題前加 `[claude]` 或 `[codex]`，PR 內文填開發者欄位；所有 agent 留言第一行或第二行寫自己是誰。開工、交接與審查結論另附 skill 版號，看得出雙方是否用同一版。
 
 **審查結論綁定版本：**
 - 總結留言第一行寫 `review:approved` 或 `review:changes-requested`；第二行寫「審查者：<agent>｜版本：`<head SHA>`｜skill `<版號>`」；接著列驗證了什麼、沒驗證什麼、風險。審查用一般留言或 COMMENT 類型的 review。
 - 審查者發表前再比對 PR 目前的 head SHA；不一致就先看新 commit。
-- 開發者在 `review:approved` 之後還要推 commit：先拿掉 `review:approved`，推完留言「新版 `<SHA>` 待複審」。
-- 新一輪審查時換掉舊的 `review:` 標籤。repo 還沒建標籤時，以總結第一行文字為準。
+- 開發者在 `review:approved` 之後還要推 commit：先拿掉 `review:approved`，推完改加 `review:requested`，留言「新版 `<SHA>` 待複審」。修正 `review:changes-requested` 後也一樣。
+- 一個 PR 同時只掛一個 `review:` 標籤；審查者給結論時換掉 `review:requested`。repo 還沒建標籤時，以總結第一行文字為準。
 - **Guan 合併時，以「版本等於目前 head SHA」的那則結論為準。** 版本不符就是待複審，不沿用舊結論。
 - `review:approved` 只代表技術上通過，是否合併由 Guan 決定。
 
@@ -80,6 +95,7 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
 | 誰 | 讀 | 寫 |
 |---|---|---|
 | Claude Code（Mac mini） | 本 skill；`gh issue view`、`gh pr view` | 用 `gh` 留言、加標籤、開 PR、審查 |
+| Claude Code（雲端） | repo 與 GitHub；讀不到 Mac mini 上未進 Git 的檔案 | 可以推分支、開 PR、留言；不接「僅本機」的卡 |
 | Codex CLI（Mac mini） | 同一份 skill（symlink 共用） | 同上。workspace-write 沙箱預設不能上網，`gh` 需要 Guan 核准，或由 Guan 決定開放網路 |
 | Codex（雲端，ChatGPT 裡的 Codex） | repo | 依 OpenAI 說明可以推程式碼、開 PR；能否寫 issue 留言未查證 |
 | ChatGPT app | 依 OpenAI 說明，GitHub app 只能讀 repo、分析與搜尋程式碼 | 不能直接寫 GitHub：起草 issue 或交接內容，由 Guan 貼上或交給 Codex／Claude 建立 |
@@ -95,9 +111,10 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
 
 ## 7. 需要人決定
 
-- 架構或規格分歧、超過 2 輪修改、超出範圍的變更、資料或權限相關：加 `needs:guan`。
+- 架構或規格分歧、第三次審查仍不通過、超出範圍的變更、資料或權限相關：加 `needs:guan`。
 - 寫法：問題一句、選項（各一行，含代價）、建議與理由。
-- `needs:guan` 由 Guan 移除，代表已決定；agent 不移除。
+- `needs:guan` 由 Guan 移除，代表已決定；agent 不自行移除。Guan 在對話中明確要求時，agent 可以代為移除，並在 issue 留言記下決定與日期。
+- Guan 在對話中做的決定，GitHub 上看不到；由聽到的 agent 在 issue 留言記下結論與日期。
 - 長期有效的決定記進 Notion 決策紀錄或 repo 的 decisions 文件，issue 只貼連結。
 
 ## 8. 權限與資料
@@ -105,8 +122,8 @@ issue（agent:X）→ X 開分支 → 開 PR（Closes #N，附測試證據）→
 - **合併只由 Guan 手動做。** agent 不 merge、不代為核准、不開 auto-merge、不加 merge queue、不直接推目標分支。CI 通過或 `needs:guan` 被移除都不等於授權合併。合併後由開發者確認關聯的 issue 有被 `Closes #N` 自動關閉。
 - 推送、留言、開 PR 等對外動作，遵守各自環境既有的授權（例如 Codex 沙箱需要核准、各專案 AGENTS.md 的限制）。
 - agent 不改 repo 設定或權限。
-- 資料禁區由各專案的 AGENTS.md 定義，不寫進 issue、PR、留言、commit。
-- 本協定和專案既有規範衝突時，以專案規範為準。
+- 資料禁區至少包含個資、憑證、客戶資料、郵件資料、持股資料；各專案的 AGENTS.md 可以再加。不寫進 issue、PR、留言、commit、分支名稱、測試輸出、截圖或附件。
+- 本協定和專案既有規範衝突時，以專案規範為準。**合併只由 Guan 做、資料禁區這兩項是底線，專案規範只能更嚴。**
 
 ## 9. 版號
 
