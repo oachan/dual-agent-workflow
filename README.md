@@ -5,7 +5,7 @@
 這不是 multi-agent orchestration 平台：不鎖任務、不自動仲裁，由 Guan 派工並做最終決定。原則是**先建立協作協定，再依實際遇到的問題補機制**。
 
 ```
-Notion（長期規劃、需求、架構、決策）   repo Markdown（技術設計、實作規格）
+Notion（想法、設計、核准）   repo Markdown（隨程式維護的技術文件）
               ▲ 連結                              ▲ 連結
               └──────────────┬───────────────────┘
 GitHub Issue：任務、交接脈絡、進度、待 Guan 確認（needs:guan）
@@ -19,13 +19,14 @@ Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
 
 ## 預設分工
 
-- **Codex 負責設計與審查**，釐清需求、架構、介面、範圍、驗收條件與測試情境，交付規格後依規格審查 Claude Code 的 PR。
-- **Claude Code 負責開發**，依規格實作、撰寫與執行測試、開 PR、附驗證證據並修正審查意見。
+- **Codex 負責設計與審查**：在 Notion 整理設計，經核准後開需求 Issue，再依核准範圍審查 Claude Code 的 PR。
+- **Claude Code 負責開發**：接手需求 Issue，自行拆步驟與管理 Backlog，實作、測試、開 PR 並修正審查意見。
 - Guan 可明確改派。未改派時，Codex 不接手實作，Claude Code 遇到規格缺口時交回 Codex 釐清。重大取捨由 Guan 決定。
 
 ## 核心規則
 
-- 脈絡用連結指向 Notion 與 repo 文件，不貼全文；交接 10 行以內。
+- Notion 管想法到核准，本 skill 管 Issue 到合併。需求 Issue 要能獨立閱讀，讀不到 Notion 也能開工。
+- 其他脈絡用連結，不貼全文；交接 10 行以內。
 - PR 數量要少，盡量不打擾 Guan：同一目標的修改放同一個 PR，一次只請 Guan 合併一個。
 - 一張卡最多一個 PR。開發者開完 PR 就做下一張卡。
 - 另一方在同一個 PR 審查；修正沿用同一個分支與 PR；第三次仍不通過就交給 Guan。
