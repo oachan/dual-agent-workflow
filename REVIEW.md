@@ -4,8 +4,7 @@
 
 ## 一、方向
 - [ ] 符合「跨 Agent 協作協定，不是 orchestration 平台」：沒有偷偷加回鎖、lease、自動仲裁或 App 身分。
-- [ ] 沒有把設計階段的規則寫進 skill，也沒有和 Notion 的交接規則重複或衝突。
-- [ ] 脈絡以連結指向 Notion 與 repo 文件，沒有建立另一套記憶系統。
+- [ ] 需求從提案到驗收只在一張母單，沒有要求其他平台，也沒有另一套記憶系統。
 
 ## 二、一致性
 - [ ] `SKILL.md`、`references/protocol.md`、`assets/AGENTS.section.md`、`README.md`、`INSTALL.md` 的規則互不矛盾（標籤、審查流程、誰能 merge）。
