@@ -1,8 +1,9 @@
 <!-- PR 範本。一張卡一個 PR；修正沿用同一個 PR。標題前加 [claude] 或 [codex]。 -->
 Closes #<issue 編號>
 
-- 開發者：<claude | codex>
-- 審查者：<另一方>
+<!-- 設計文件 PR 或 Guan 改派時依實際角色調整，作者不得自審。 -->
+- 開發者：claude
+- 審查者：codex
 
 ## 變更摘要
 <這個 PR 做了什麼，三行以內>

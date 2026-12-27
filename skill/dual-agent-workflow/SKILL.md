@@ -7,6 +7,12 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（Guan）派工並做最終決定。完整規則見 `references/protocol.md`。
 
+## 預設分工
+
+- **Codex 負責設計與審查**，釐清需求、架構、介面、範圍、驗收條件與測試情境，交付規格後依規格審查 Claude Code 的 PR。
+- **Claude Code 負責開發**，依規格實作、撰寫與執行測試、開 PR、附驗證證據並修正審查意見。
+- Guan 可明確改派。未改派時，Codex 不接手實作，Claude Code 遇到規格缺口時交回 Codex 釐清。重大取捨由 Guan 決定。
+
 ## 脈絡放哪裡
 
 | 內容 | 放哪裡 | issue／PR 裡怎麼寫 |
@@ -23,7 +29,11 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 1. 依序讀：issue 本文、目前標籤、最近一則交接留言，以及它之後的留言（Guan 的決定可能改了範圍）。再按需要讀其中指定的文件段落與相關程式、測試；不要從頭讀整個 repo 或整份 Notion。
 2. 本文和後來的留言衝突時，以較新的決定為準；看不出來就只暫停受影響的部分，加 `needs:guan` 問。
 3. 有 `needs:guan` 或 `blocked` 的 issue 不要開工。
-4. 只做標了自己 `agent:` 標籤的 issue。沒有負責人的 issue：加自己的標籤，留言「開工｜<agent>｜分支 `<名稱>`」，再重讀標籤和留言。這段期間另一方也留了開工留言時，較早的留言者繼續，較晚的只拿掉自己的標籤並留言退出。Guan 已改派就照新指派。
+4. 只做標了自己 `agent:` 標籤的 issue。只認領符合目前角色的未指派 issue。認領時，加自己的標籤，留言「開工｜<agent>｜分支 `<名稱>`」，再重讀標籤和留言。這段期間另一方也留了開工留言時，較早的留言者繼續，較晚的只拿掉自己的標籤並留言退出。Guan 已改派就照新指派。
+
+## 設計交接
+
+Codex 在 repo Markdown 記錄可實作的設計，交接時附規格段落、範圍、驗收條件與風險。設計卡用 `agent:codex`，開發卡用 `agent:claude`。同一張卡轉階段時，由 Guan 或經授權的交接者切換唯一負責標籤。Claude Code 接手前確認最新決定。純設計交接不關閉開發任務。
 
 ## 開發
 
@@ -38,7 +48,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 2. 發表前再確認 PR 的 head SHA 和你審查的版本一致；不一致就重看新的 commit。
 3. 總結留言第一行寫 `review:approved` 或 `review:changes-requested`，第二行寫「審查者：<agent>｜版本：`<SHA>`」，接著列驗證了什麼、沒驗證什麼、風險。有標籤就加同名標籤；repo 還沒建標籤時以第一行文字為準。
 4. 要求修改時，開發者在同一分支、同一 PR 修正。超過 2 輪就加 `needs:guan`。
-5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。角色可互換：誰開發，另一方審查。
+5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。預設由 Codex 審查 Claude Code 的開發 PR。若 Guan 改派或 Codex 開設計文件 PR，由另一方審查。
 6. `review:approved` 只代表技術上通過，不代表可以合併。
 
 ## 交接與停工

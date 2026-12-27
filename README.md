@@ -15,6 +15,12 @@ Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
    Claude Code ─┘ └─ Codex          ChatGPT：規劃與起草（GitHub 只能讀）
 ```
 
+## 預設分工
+
+- **Codex 負責設計與審查**，釐清需求、架構、介面、範圍、驗收條件與測試情境，交付規格後依規格審查 Claude Code 的 PR。
+- **Claude Code 負責開發**，依規格實作、撰寫與執行測試、開 PR、附驗證證據並修正審查意見。
+- Guan 可明確改派。未改派時，Codex 不接手實作，Claude Code 遇到規格缺口時交回 Codex 釐清。重大取捨由 Guan 決定。
+
 ## 核心規則
 
 - 脈絡用連結指向 Notion 與 repo 文件，不貼全文；交接 10 行以內。
