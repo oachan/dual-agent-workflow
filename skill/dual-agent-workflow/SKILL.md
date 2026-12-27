@@ -5,9 +5,15 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：4.0.0-dev
+版本：4.0.0
 
 目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（Guan）派工並做最終決定。本頁是摘要；完整規則以 `references/protocol.md` 為準。
+
+## 少打擾 Guan
+
+- **PR 數量要少。** 同一個目標、會一起發布的修改放同一個 PR。需要不同時間定案，或必須能單獨退回時才分開。
+- **一次只請 Guan 合併一個 PR。** 有先後相依的，後面的先留草稿。
+- **只在需要 Guan 動作時找 Guan：** 等合併、`needs:guan`，或有資料與權限風險。審查往返由兩個 agent 自己完成，範圍內可復原的決定自己做並記在 PR。
 
 ## 預設分工
 
@@ -43,7 +49,7 @@ Codex 在 repo Markdown 記錄可實作的設計，交接時附規格段落、�
 
 ## 開發
 
-1. **One Task, One Branch, One PR。** 分支 `<agent>/<issue 編號>-<簡述>`。
+1. **一張卡最多一個分支、一個 PR。** 同一目標的幾張小卡可以合成一個 PR，逐一寫 `Closes`。分支 `<agent>/<issue 編號>-<簡述>`。
 2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。這個 PR 完成整張卡才寫 `Closes #<issue 編號>`，否則寫 `Refs #<issue 編號>`。開好後加 `review:requested`。
 3. 開完 PR 就可以做下一張卡，不用等審查。
 4. 已經有 `review:approved` 又要推新 commit 時，先拿掉 `review:approved`，推完改加 `review:requested`，並在 PR 留言「新版 `<SHA>` 待複審」。修正審查意見後也一樣。

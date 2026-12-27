@@ -1,6 +1,6 @@
-<!-- PR 範本。一張卡一個 PR；修正沿用同一個 PR。標題前加 [claude] 或 [codex]。 -->
+<!-- PR 範本。一張卡最多一個 PR，同一目標的小卡可以合成一個；修正沿用同一個 PR。標題前加 [claude] 或 [codex]。 -->
 Closes #<issue 編號>
-<!-- 沒有完成整張卡時，把 Closes 改成 Refs。開好後加 review:requested。 -->
+<!-- 沒有完成整張卡時，把 Closes 改成 Refs；完成多張卡時每張各寫一行。開好後加 review:requested。 -->
 
 <!-- 設計文件 PR 或 Guan 改派時依實際角色調整，作者不得自審。 -->
 - 開發者：claude
