@@ -2,6 +2,13 @@
 
 版號規則見 `skill/dual-agent-workflow/references/versioning.md`。最新的在最上面。
 
+## 4.2.0
+
+- 加入 `scripts/project.py`：在要用的 repo 裡預覽、補齊與檢查專案設定。預覽不寫入；套用時保留既有內容，有衝突就列出，不覆蓋。
+- 專案負責人同意要做的 Issue，由 Claude Code 自行判斷分工並開工，不等 Codex 分派。Codex 仍在全部完成後審核母單。
+
+**專案要做的事：** 在專案裡執行 `project.py init` 看預覽，專案負責人同意後加 `--apply` 更新 `AGENTS.md` 區塊。舊區塊仍寫「分派後才開工」。
+
 ## 4.1.0
 
 - 加入只留在本機的工作怎麼做：Claude Code 用假資料自行測試，在母單寫明結果與檔案雜湊，由 Codex 審核母單。見 `references/local-only.md`。

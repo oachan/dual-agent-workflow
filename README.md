@@ -5,7 +5,7 @@
 這不是 multi-agent orchestration 平台：不鎖任務、不自動仲裁，由專案負責人派工並做最終決定。原則是**先建立協作協定，再依實際遇到的問題補機制**。
 
 ```
-母單 Issue：提案 → 討論 → 決議 → 分派 → 驗收（Codex 管理）
+母單 Issue：提案 → 討論 → 決議 → 開發 → 驗收（Codex 管理）
    └─ 子單／勾選清單：Claude Code 自行處理
 GitHub PR：實作成果、測試證據、自行檢查結果；由專案負責人合併
               ▲
@@ -41,6 +41,7 @@ skill/dual-agent-workflow/        ← 兩邊共用的 skill（symlink 的目標�
   references/extensions.md        ← 什麼問題出現時加回什麼機制
   references/local-only.md        ← 只留在本機的工作怎麼做
   references/versioning.md        ← 版號、升版與退版
+  scripts/project.py              ← 預覽、補齊、檢查專案設定
   templates/issue.md, pr.md, handoff.md
   assets/AGENTS.section.md, CLAUDE.md
 docs/future/github-app-design.md  ← 將來選配

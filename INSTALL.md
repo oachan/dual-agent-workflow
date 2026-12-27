@@ -1,8 +1,8 @@
 # 安裝
 
-以下在本機進行，**等專案負責人合併這個 repo 的 PR 之後**再做。這一版沒有程式要裝，只有 symlink 與 GitHub 設定。
+以下在本機進行，**等專案負責人合併這個 repo 的 PR 之後**再做。不必安裝套件，只有 symlink 與 GitHub 設定。
 
-需求：git、GitHub CLI（`gh`，已登入）、Claude Code、Codex。
+需求：git、GitHub CLI（`gh`，已登入）、Python 3.9 以上（專案設定腳本用）、Claude Code、Codex。
 
 ## 1. 放好正本
 
@@ -25,7 +25,17 @@ ln -s "$SKILL" ~/.agents/skills/dual-agent-workflow    # Codex 個人 skill
 
 ## 3. 每個要用的 repo
 
-照 `skill/dual-agent-workflow/references/adopt.md`：建 5 個標籤、複製 issue／PR 範本、在 AGENTS.md 附加協作區塊。全部先給專案負責人看 diff，同意後才寫。
+安裝只做一次；每個要用的 repo 各執行一次專案設定：
+
+```sh
+cd <要設定的 repo>
+P=~/.claude/skills/dual-agent-workflow/scripts/project.py
+python3 $P init            # 只預覽，不寫入
+python3 $P init --apply    # 專案負責人看過預覽並同意後才執行
+python3 $P check           # 唯讀檢查
+```
+
+它會補上 `AGENTS.md` 協作區塊、`CLAUDE.md` 引用、issue／PR 範本與 5 個標籤，不會 commit 或推送。細節見 `skill/dual-agent-workflow/references/adopt.md`。
 
 ## 4. 身分與權限（現行版的取捨）
 

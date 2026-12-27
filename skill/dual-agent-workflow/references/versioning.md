@@ -37,5 +37,5 @@ git -C <安裝目錄> describe --tags --always --dirty
 
 1. 安裝目錄切到新的 tag，再用上面的指令確認。步驟見 repo 的 `INSTALL.md` 第 7 節。
 2. Claude Code 和 Codex 都開新的對話，避免繼續用已載入的舊內容。
-3. 開工時比對 skill 與專案區塊的主版號。不同就先告訴專案負責人；專案負責人同意後才照 `adopt.md` 第 4 節更新區塊，agent 不自行更新。
+3. 開工時比對 skill 與專案區塊的主版號。不同就先告訴專案負責人；專案負責人同意後才用 `scripts/project.py init --apply` 更新區塊（見 `adopt.md`），agent 不自行更新。
 4. 新版有問題時，安裝目錄切回前一個 tag，專案區塊一併還原。
