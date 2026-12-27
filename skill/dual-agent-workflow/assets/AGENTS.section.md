@@ -12,7 +12,7 @@
 
 ### 預設分工
 - Codex：設計與審查。在 Notion 整理設計，核准後先搜尋再開需求 Issue 並標 `agent:claude`，依核准範圍審查 PR。未經改派不接手實作。
-- Claude Code：開發。接手 Issue，自行拆步驟與管理 Backlog，實作、測試、開 PR 並修正；規格有歧義時在原 Issue 請 Codex 釐清。
+- Claude Code：開發。接手 Issue，在原 Issue 用勾選清單拆步驟並寫技術設計，必要時才開子 Issue，實作、測試、開 PR 並修正；規格有歧義時在原 Issue 請 Codex 釐清。
 - Guan 可明確改派，並決定重大取捨。
 
 ### 核心規則
