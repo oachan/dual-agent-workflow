@@ -28,7 +28,8 @@ Shared Skill：怎麼讀脈絡、怎麼交接、怎麼審查、何時找 Guan
 - Notion 管想法到核准，本 skill 管 Issue 到合併。需求 Issue 要能獨立閱讀，讀不到 Notion 也能開工。
 - 其他脈絡用連結，不貼全文；交接 10 行以內。
 - PR 數量要少，盡量不打擾 Guan：同一目標的修改放同一個 PR，一次只請 Guan 合併一個。
-- 一張卡最多一個 PR。開發者開完 PR 就做下一張卡。
+- Codex 開母單並判斷是否完成；Claude Code 自行管理子單，做好後在母單請 Codex 審查。
+- 一張子單最多一個 PR。開發者開完 PR 就做下一張卡。
 - 另一方在同一個 PR 審查；修正沿用同一個分支與 PR；第三次仍不通過就交給 Guan。
 - agent 不 merge、不推 main、不自行移除 `needs:guan`。現行版不用 branch protection，這些都是規則約束。
 

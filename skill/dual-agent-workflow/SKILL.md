@@ -50,14 +50,14 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 1. 只有影響產品行為、資料權限或難以回頭的設計，才請 Guan 審查，集中一次問。沒有回覆不算核准。
 2. 核准後，Codex 先搜尋既有 Issue；有就補上核准範圍，沒有才新增，並標 `agent:claude`。
 3. Issue 要能獨立閱讀，讀不到 Notion 也能開工。寫明做與不做、限制、驗收情境、相依性、核准日期與版本、來源連結。
-4. Claude Code 接手後，在原 Issue 留言用勾選清單拆步驟，技術設計也寫在同一張；同一目標盡量放同一個 PR。只有能獨立交付、要分開審查或退回，或環境不同時才開子 Issue。
+4. Codex 開的 Issue 是**母單**，由 Codex 判斷是否完成並關閉。Claude Code 自行決定要不要開**子單**，小工作在母單用勾選清單即可；技術設計寫在母單留言或子單。Claude Code 不關母單。
 5. 產品行為或驗收有歧義時，在原 Issue 寫情境、影響與建議，由 Codex 回 Notion 釐清，不另開設計單。範圍外的新問題先搜尋重複，沒有才另開 Issue。
 6. 交接後的需求變更先回 Notion 重新核准，核准前以 Issue 原範圍為準。
 
 ## 開發
 
-1. **一張卡最多一個分支、一個 PR。** 同一目標的幾張小卡可以合成一個 PR，逐一寫 `Closes`。分支 `<agent>/<issue 編號>-<簡述>`。
-2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。這個 PR 完成整張卡才寫 `Closes #<issue 編號>`，否則寫 `Refs #<issue 編號>`。開好後加 `review:requested`。
+1. **一張子單最多一個分支、一個 PR。** 同一目標的幾張子單可以共用一個 PR。分支 `<agent>/<issue 編號>-<簡述>`。
+2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。對母單寫 `Refs #<編號>`；`Closes #<編號>` 只用在完成的子單，或沒有母單的技術工作。開好後加 `review:requested`，並在母單留言請 Codex 審查，附子單、PR、head SHA 與測試結果。
 3. 開完 PR 就可以做下一張卡，不用等審查。
 4. 已經有 `review:approved` 又要推新 commit 時，先拿掉 `review:approved`，推完改加 `review:requested`，並在 PR 留言「新版 `<SHA>` 待複審」。修正審查意見後也一樣。
 
@@ -69,6 +69,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 4. 要求修改時，開發者在同一分支、同一 PR 修正。每次 `review:changes-requested` 算一輪；第三次仍不能通過時，改加 `needs:guan`。
 5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。預設由 Codex 審查 Claude Code 的開發 PR。若 Guan 改派由 Codex 開發，就由 Claude Code 審查。
 6. `review:approved` 只代表技術上通過，不代表可以合併。
+7. Guan 合併後，Codex 對照母單的驗收情境，全部符合才關閉母單。
 
 ## 交接與停工
 
