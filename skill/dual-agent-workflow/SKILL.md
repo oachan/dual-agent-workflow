@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：4.0.0
+版本：4.1.0
 
 目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（專案負責人）派工並做最終決定。本頁是摘要；完整規則以 `references/protocol.md` 為準。
 
@@ -62,6 +62,10 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。對母單寫 `Refs #<編號>`；`Closes #<編號>` 只用在完成的子單，或沒有母單的技術工作。
 3. **自行檢查，不請 Codex 審 PR：** 測試通過、讀過完整 diff、確認沒有資料禁區內容，在 PR 寫明結果、沒驗證的部分與 head SHA，再請專案負責人合併。之後又推 commit 就重新檢查。
 4. 開完 PR 就可以做下一張卡，不用等合併。
+
+## 只留在本機的工作
+
+先分清楚是程式還是資料不能進 Git。程式可以進就走 PR；真的不能進，由 Claude Code 用假資料自行測試，在母單寫明結果、未驗證的部分與檔案雜湊，再請 Codex 審核母單。照 `references/local-only.md` 做。
 
 ## 交接與停工
 

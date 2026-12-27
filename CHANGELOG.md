@@ -2,6 +2,12 @@
 
 版號規則見 `skill/dual-agent-workflow/references/versioning.md`。最新的在最上面。
 
+## 4.1.0
+
+- 加入只留在本機的工作怎麼做：Claude Code 用假資料自行測試，在母單寫明結果與檔案雜湊，由 Codex 審核母單。見 `references/local-only.md`。
+
+**專案要做的事：** 不必改；要讓沒載入 skill 的 agent 也知道，再更新 `AGENTS.md` 區塊。
+
 ## 4.0.0
 
 第一個有版號的版本。從 4 開始，是為了避開先前的稱呼：daw 時期叫 v2、v3，之後的協作協定又自稱 v1。

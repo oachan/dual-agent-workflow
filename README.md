@@ -39,6 +39,7 @@ skill/dual-agent-workflow/        ← 兩邊共用的 skill（symlink 的目標�
   references/protocol.md          ← 完整規則
   references/adopt.md             ← 導入既有專案
   references/extensions.md        ← 什麼問題出現時加回什麼機制
+  references/local-only.md        ← 只留在本機的工作怎麼做
   references/versioning.md        ← 版號、升版與退版
   templates/issue.md, pr.md, handoff.md
   assets/AGENTS.section.md, CLAUDE.md
