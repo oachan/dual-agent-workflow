@@ -17,7 +17,8 @@
 - 加入版號、升版、升級與退版規則。
 - 開工、交接與審查留言附上 skill 版號。
 - `AGENTS.md` 協作區塊補上預設分工。
-- 設計和開發各開一張卡；PR 完成整張卡才寫 `Closes`，否則寫 `Refs`。
+- 設計只在 Notion 進行與核准，GitHub 不開設計卡或設計 PR。核准後由 Codex 開可獨立閱讀的需求 Issue，Claude Code 自行拆步驟與管理 Backlog。
+- PR 完成整張卡才寫 `Closes`，否則寫 `Refs`。
 - 新增標籤 `review:requested`，表示等另一方審查。
 - `needs:guan` 預設整張卡暫停；Guan 在對話中的決定要記到 issue。
 - 定義審查輪數：第三次仍不通過就交給 Guan。

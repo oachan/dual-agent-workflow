@@ -17,16 +17,16 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 ## 預設分工
 
-- **Codex 負責設計與審查**，釐清需求、架構、介面、範圍、驗收條件與測試情境，交付規格後依規格審查 Claude Code 的 PR。
-- **Claude Code 負責開發**，依規格實作、撰寫與執行測試、開 PR、附驗證證據並修正審查意見。
+- **Codex 負責設計與審查**：在 Notion 整理需求、架構、範圍與驗收情境，經核准後開需求 Issue，再依核准範圍審查 Claude Code 的 PR。
+- **Claude Code 負責開發**：接手需求 Issue，自行拆步驟與管理 Backlog，實作、測試、開 PR、附驗證證據並修正審查意見。
 - Guan 可明確改派。未改派時，Codex 不接手實作，Claude Code 遇到規格缺口時交回 Codex 釐清。重大取捨由 Guan 決定。
 
 ## 脈絡放哪裡
 
 | 內容 | 放哪裡 | issue／PR 裡怎麼寫 |
 |---|---|---|
-| 長期規劃、需求、架構、決策 | Notion | 放連結加一行摘要，不貼全文 |
-| 技術設計、實作規格 | repo 內 Markdown | 放檔案路徑與段落 |
+| 想法、設計、架構取捨、核准紀錄 | Notion | 需求 Issue 寫入開工所需內容，並附來源連結 |
+| 隨程式維護的技術文件 | repo 內 Markdown，和程式放同一個 PR | 放檔案路徑與段落 |
 | 任務、交接、進度、待確認問題 | GitHub Issue | 用 `templates/issue.md`、`templates/handoff.md` |
 | 實作成果、測試證據、審查 | GitHub PR | 用 `templates/pr.md` |
 
@@ -45,7 +45,13 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 ## 設計交接
 
-Codex 在 repo Markdown 記錄可實作的設計，交接時附規格段落、範圍、驗收條件與風險。**設計和開發各開一張卡，互相連結：** 設計卡用 `agent:codex`，開發卡用 `agent:claude`。設計審查通過後，由 Codex 開開發卡；其他改派由 Guan 做。Claude Code 接手前確認最新決定。
+**Notion 管想法到核准，本 skill 管 Issue 到合併。** 衝突時各以自己的範圍為準。GitHub 不開設計卡或設計 PR。
+
+1. 只有影響產品行為、資料權限或難以回頭的設計，才請 Guan 審查，集中一次問。沒有回覆不算核准。
+2. 核准後，Codex 先搜尋既有 Issue；有就補上核准範圍，沒有才新增，並標 `agent:claude`。
+3. Issue 要能獨立閱讀，讀不到 Notion 也能開工。寫明做與不做、限制、驗收情境、相依性、核准日期與版本、來源連結。
+4. Claude Code 接手後自行拆步驟；同一目標仍盡量放同一個 PR。規格有歧義時，在原 Issue 請 Codex 釐清。
+5. 交接後的需求變更先回 Notion 重新核准，核准前以 Issue 原範圍為準。
 
 ## 開發
 
@@ -60,7 +66,7 @@ Codex 在 repo Markdown 記錄可實作的設計，交接時附規格段落、�
 2. 發表前再確認 PR 的 head SHA 和你審查的版本一致；不一致就重看新的 commit。
 3. 總結留言第一行寫 `review:approved` 或 `review:changes-requested`，第二行寫「審查者：<agent>｜版本：`<SHA>`｜skill `<版號>`」，接著列驗證了什麼、沒驗證什麼、風險。有標籤就加同名標籤，並拿掉 `review:requested`；repo 還沒建標籤時以第一行文字為準。
 4. 要求修改時，開發者在同一分支、同一 PR 修正。每次 `review:changes-requested` 算一輪；第三次仍不能通過時，改加 `needs:guan`。
-5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。預設由 Codex 審查 Claude Code 的開發 PR。若 Guan 改派或 Codex 開設計文件 PR，由另一方審查。
+5. 不能審查自己開的 PR（看標題前綴與 PR 內的開發者欄位）。預設由 Codex 審查 Claude Code 的開發 PR。若 Guan 改派由 Codex 開發，就由 Claude Code 審查。
 6. `review:approved` 只代表技術上通過，不代表可以合併。
 
 ## 只留在本機的工作
