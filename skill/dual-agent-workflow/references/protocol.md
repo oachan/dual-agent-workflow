@@ -178,7 +178,7 @@
 
 ## 9. 只留在本機的工作
 
-沒有推到 GitHub 的分支、被忽略的腳本，以及不能進 Git 的內容，交接與審查見 `references/local-only.md`。
+沒有推到 GitHub 的分支、被忽略的腳本，以及不能進 Git 的內容，見 `references/local-only.md`。
 
 ## 10. 版號
 

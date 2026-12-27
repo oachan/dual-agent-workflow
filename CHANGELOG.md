@@ -4,9 +4,9 @@
 
 ## 4.1.0
 
-- 加入只留在本機的工作的交接與審查流程：`references/local-only.md`、`templates/local-handoff.md`。
+- 加入只留在本機的工作怎麼做：Claude Code 用假資料自行測試，在母單寫明結果與檔案雜湊，由 Codex 審核母單。見 `references/local-only.md`。
 
-**專案要做的事：** 需要時在 `.gitignore` 加 `/.handoff/`；其他不必改。
+**專案要做的事：** 不必改；要讓沒載入 skill 的 agent 也知道，再更新 `AGENTS.md` 區塊。
 
 ## 4.0.0
 

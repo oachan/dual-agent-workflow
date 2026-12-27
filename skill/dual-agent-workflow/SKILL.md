@@ -65,7 +65,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 ## 只留在本機的工作
 
-內容沒有推到 GitHub 時，先分清楚是程式還是資料不能進 Git。程式可以進就走 PR；真的不能進，用本機交接包加檔案雜湊審查，結論寫在 issue。照 `references/local-only.md` 做。
+先分清楚是程式還是資料不能進 Git。程式可以進就走 PR；真的不能進，由 Claude Code 用假資料自行測試，在母單寫明結果、未驗證的部分與檔案雜湊，再請 Codex 審核母單。照 `references/local-only.md` 做。
 
 ## 交接與停工
 
