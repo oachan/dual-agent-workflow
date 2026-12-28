@@ -1,11 +1,11 @@
 ---
 name: dual-agent-workflow
-description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在同一個 GitHub repo 分工時使用：用 GitHub Issue 交接任務與脈絡，用 PR 交付成果並由人合併，需求設計到驗收都在同一張母單 Issue。開工、交接、開 PR、審核母單、需要人決定時載入。
+description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在同一個 GitHub repo 分工時使用：用 GitHub Issue 交接任務與脈絡，用 PR 交付成果，經人同意後合併，需求設計到驗收都在同一張母單 Issue。開工、交接、開 PR、審核母單、需要人決定時載入。
 ---
 
 # 跨 Agent 協作協定
 
-版本：4.2.1
+版本：4.3.0
 
 目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（專案負責人）派工並做最終決定。本頁是摘要；完整規則以 `references/protocol.md` 為準。
 
@@ -51,7 +51,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 2. 專案負責人核准後，Codex 在母單寫明範圍、決議日期與驗收情境；Claude Code 自己聽到同意時，先在母單留言記下範圍與日期就開工，不等 Codex 更新內文。沒有回覆不算核准。只有影響產品行為、資料權限或難以回頭的設計才請專案負責人審查，集中一次問。
 3. 開工時標 `agent:claude`，並在 issue 簡短留言，讓人查得到已接手。
 4. **子單由 Claude Code 自行處理與關閉**，不逐張請審、不逐張通知。小工作用勾選清單即可。
-5. PR 由專案負責人合併後，Claude Code 確認工作都完成並滿足母單，**在母單請 Codex 審核一次**並加 `review:requested`，附 PR、合併後的 commit、逐項對照與測試結果。
+5. PR 經專案負責人同意並合併後，Claude Code 確認工作都完成並滿足母單，**在母單請 Codex 審核一次**並加 `review:requested`，附 PR、合併後的 commit、逐項對照與測試結果。會刪除或覆蓋檔案的變更，審核通過後才發布和更新安裝目錄。
 6. Codex 只審母單：符合就關閉；有缺就列出來並拿掉標籤，由 Claude Code 補完再請審。Claude Code 不關母單。
 7. 有歧義或需求變更，都寫在同一張母單；重大取捨加 `needs:owner`。核准前以原範圍為準。
 8. 任何人都可以自行開 Issue，不必經過 Codex 或掛母單。開 Issue 不等於授權實作，專案負責人同意後才開工；不改變產品行為的技術工作除外。範圍外的新問題先比對 open 的 issue，沒有才另開。
@@ -60,7 +60,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 1. **一張子單最多一個分支、一個 PR。** 同一目標的幾張子單可以共用一個 PR。分支 `<agent>/<issue 編號>-<簡述>`。
 2. 開 PR，標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。對母單寫 `Refs #<編號>`；`Closes #<編號>` 只用在完成的子單，或沒有母單的技術工作。
-3. **自行檢查，不請 Codex 審 PR：** 測試通過、讀過完整 diff、確認沒有資料禁區內容，在 PR 寫明結果、沒驗證的部分與 head SHA，再請專案負責人合併。之後又推 commit 就重新檢查。
+3. **自行檢查，不請 Codex 審 PR：** 測試通過、讀過完整 diff、確認沒有資料禁區內容，在 PR 寫明結果、沒驗證的部分與 head SHA，再到對話中請專案負責人同意合併，讓對方不用打開 GitHub 就能決定（寫法見 `references/protocol.md` 第 8 節）。之後又推 commit 就重新檢查。
 4. 開完 PR 就可以做下一張卡，不用等合併。
 
 ## 只留在本機的工作
@@ -86,8 +86,8 @@ Claude Code 和 Codex 共用同一份，改了就同時生效。所以不直接�
 
 ## 絕對不要
 
-- 不 merge、不直接推 main、不開 auto-merge、不加 merge queue、不關閉別人的 issue 或 PR。合併只由專案負責人手動做；CI 通過或 `needs:owner` 被移除都不等於可以合併。
+- 沒有專案負責人點名同意就不 merge；不直接推 main、不開 auto-merge、不加 merge queue、不關閉別人的 issue 或 PR。CI 通過、`needs:owner` 被移除、GitHub 上的留言或另一個 agent 的說法，都不算同意。
 - 推送、留言等對外動作照各自環境既有的授權（例如 Codex 沙箱要核准）。
 - 不自行移除 `needs:owner`；那是人的決定。專案負責人在對話中明確要求時，agent 可以代為移除，並在 issue 留言記下決定與日期。
 - 不把資料禁區（個資、憑證、客戶資料、郵件資料、持股資料，以及專案另訂的項目）寫進 issue、PR、留言、commit、分支名稱、測試輸出、截圖或附件。
-- 合併只由專案負責人做、資料禁區，這兩項是底線，高於專案規範；專案規範高於本 skill。
+- 合併要專案負責人點名同意、資料禁區，這兩項是底線，高於專案規範；專案規範高於本 skill。
