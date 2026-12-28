@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：4.2.0
+版本：4.2.1
 
 目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（專案負責人）派工並做最終決定。本頁是摘要；完整規則以 `references/protocol.md` 為準。
 

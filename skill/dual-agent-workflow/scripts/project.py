@@ -26,9 +26,15 @@ LABELS = {
 OLD_RULES = [
     (re.compile(r"review:(approved|changes-requested)"), "已不使用的審查標籤"),
     (re.compile(r"needs:(?!owner\b)[a-z]\w*"), "舊的待決定標籤，現在是 needs:owner"),
-    (re.compile(r"PR[^。\n]{0,12}(供|由|請|交)\s*Codex\s*(審|複審|review)", re.I), "可能要求 Codex 審 PR"),
     (re.compile(r"設計卡|設計 ?PR"), "可能另開設計卡或設計 PR"),
 ]
+# 同一句裡同時出現一組裡的每個字詞，而且沒有「不審」「不經 Codex」這類否定，才算。
+OLD_FLOWS = [
+    ([r"Codex", r"審|review", r"(?<![a-z])PRs?(?![a-z])|pull request"], "可能要求 Codex 審 PR"),
+    ([r"Notion|Jira|Confluence|Linear|Trello|Asana|外部|其他平台", r"核准|批准|審批|簽核|approv"], "可能要求先在其他平台核准"),
+]
+NEGATED = re.compile(r"(不|無須|無需|免|\bnot |n't )(必|用|需|要|再|由|請|經|在|到|be |need |require )*\s*(Codex|Notion|Jira|外部|其他平台|審|看|核准|批准|review|approv)", re.I)
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 OK, TODO, CONFLICT, UNKNOWN, NOTE = "完成", "要補", "衝突", "無法查驗", "提醒"
 
 
@@ -74,6 +80,23 @@ def split_block(text):
         return None
     shared = re.sub(r"(begin v)\S+", r"\1", m[1]) + m[3] + m[5].lstrip("\n")
     return shared, m[2].strip("\n"), m[4].strip("\n")
+
+
+def references(text):
+    """CLAUDE.md 裡有效引用 AGENTS.md 的行號；程式碼區塊、行內程式碼與註解裡的不算。"""
+    text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    found, fence = [], None
+    for n, line in enumerate(text.split("\n"), 1):
+        m = FENCE.match(line)
+        if fence:
+            if m and m[1].startswith(fence) and not m[2].strip():
+                fence = None
+        elif m:
+            fence = m[1]
+        elif not re.match(r" {4}|\t", line):
+            line = re.sub(r"(`+).*?\1", "", line)
+            found += [n] * len(re.findall(r"(?<![\w/.@])@(?:\./)?AGENTS\.md(?![\w/-])", line))
+    return found
 
 
 def key(line):
@@ -202,8 +225,10 @@ class Project:
             return
         if old is None:
             return self.write(rel, None, (SKILL / "assets/CLAUDE.md").read_text(encoding="utf-8"), "新建，引用 AGENTS.md")
-        body = re.sub(r"^(```|~~~).*?^\1", "", old.replace("\r\n", "\n"), flags=re.S | re.M)
-        if re.search(r"^\s*(?:[-*] )?@(?:\./)?AGENTS\.md\s*$", body, re.M):
+        lines = references(old.replace("\r\n", "\n"))
+        if len(lines) > 1:
+            return self.add(CONFLICT, rel, f"重複引用 AGENTS.md（第 {'、'.join(map(str, lines))} 行），沒有修改；請人工留下一個")
+        if lines:
             return self.add(OK, rel, "已引用 AGENTS.md")
         self.write(rel, old, "@AGENTS.md\n\n" + old, "在第一行加上 @AGENTS.md，原內容不動")
 
@@ -254,7 +279,7 @@ class Project:
 
     def old_rules(self):
         files = {"AGENTS.md", "CLAUDE.md"}
-        for f in run("git", "ls-files", "-z", "--", "*.md", cwd=self.root)[1].split("\0"):
+        for f in run("git", "ls-files", "-z", "-co", "--exclude-standard", "--", "*.md", cwd=self.root)[1].split("\0"):
             if re.search(r"workflow|contributing|協作|流程", Path(f).name, re.I):
                 files.add(f)
         for f in sorted(files):
@@ -264,7 +289,11 @@ class Project:
             text = p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
             text = BLOCK.sub(lambda m: "\n" * m.group(0).count("\n"), text)
             for n, line in enumerate(text.split("\n"), 1):
-                for why in [w for r, w in OLD_RULES if r.search(line)]:
+                reasons = [w for r, w in OLD_RULES if r.search(line)]
+                for part in re.split(r"[。；;]", line):
+                    if not NEGATED.search(part):
+                        reasons += [w for words, w in OLD_FLOWS if all(re.search(x, part, re.I) for x in words)]
+                for why in dict.fromkeys(reasons):
                     self.add(NOTE, f"{f}:{n}", why + "，請人工確認")
 
     def entries(self):
@@ -332,24 +361,39 @@ class Project:
                 for d in [d for d in reversed(p.parents) if not d.exists()]:
                     d.mkdir()
                     made.append(d)
-                tmp = p.with_name(p.name + ".daw-tmp")
+                if old is None:
+                    with open(p, "xb") as f:  # 排他建立：同名檔案已存在就失敗，不覆蓋
+                        done.append(rel)
+                        f.write(new.encode())
+                    continue
+                fd, tmp = tempfile.mkstemp(prefix=f".{p.name}.", dir=p.parent)  # 唯一檔名，不會撞到既有檔案
                 try:
-                    tmp.write_bytes(new.encode())
-                    if old is not None:
-                        shutil.copymode(p, tmp)
+                    with os.fdopen(fd, "wb") as f:
+                        f.write(new.encode())
+                    shutil.copymode(p, tmp)
                     os.replace(tmp, p)
+                    tmp = None
                 finally:
-                    if tmp.exists():
-                        tmp.unlink()
+                    if tmp:
+                        os.unlink(tmp)
                 done.append(rel)
         except OSError as e:
+            left = []
             for rel in done:
-                if rel in existing:
-                    (self.root / rel).write_bytes(existing[rel].encode())
-                else:
-                    (self.root / rel).unlink()
+                try:
+                    if rel in existing:
+                        (self.root / rel).write_bytes(existing[rel].encode())
+                    else:
+                        (self.root / rel).unlink()
+                except OSError:
+                    left.append(rel)
             for d in reversed(made):
-                d.rmdir()
+                try:
+                    d.rmdir()
+                except OSError:  # 裡面有別人的檔案就留著
+                    pass
+            if left:
+                raise Stop(f"寫入失敗，而且這些檔案沒有還原：{'、'.join(left)}。備份在 {backup or '（都是新建的檔案，沒有備份）'}：{e}")
             raise Stop(f"寫入失敗，檔案已全部還原，GitHub 沒有變更：{e}")
         failed = []
         for name in self.labels:

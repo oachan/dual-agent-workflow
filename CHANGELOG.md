@@ -2,6 +2,16 @@
 
 版號規則見 `skill/dual-agent-workflow/references/versioning.md`。最新的在最上面。
 
+## 4.2.1
+
+修正 `scripts/project.py`：
+
+- **`init --apply` 會覆蓋並刪除既有的 `<檔名>.daw-tmp`。** 改用唯一的暫存檔，只清理自己建立的檔案。
+- 提示「Codex 審每個 PR」和「先在其他平台核准」這兩類舊規則，附檔案與行號，不改原文。
+- `CLAUDE.md` 重複引用 `AGENTS.md` 時列為衝突；程式碼範例與註解裡的不算。
+
+**專案要做的事：** 用 4.2.0 執行過 `init --apply`、而且專案裡原本有 `.daw-tmp` 檔案的，請確認檔案還在。其他不必改。
+
 ## 4.2.0
 
 - 加入 `scripts/project.py`：在要用的 repo 裡預覽、補齊與檢查專案設定。預覽不寫入；套用時保留既有內容，有衝突就列出，不覆蓋。
