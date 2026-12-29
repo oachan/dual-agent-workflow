@@ -1,13 +1,13 @@
 # 修改這份 skill 的自行檢查清單
 
-開 PR 的人在請專案負責人合併前逐項檢查，把結果寫在 PR。不 merge，合併由專案負責人做；沒有同意不發布。
+開 PR 的人在請審前逐項檢查，把結果寫在 PR。不 merge，合併由專案負責人做；沒有同意不發布。
 
 ## 一、方向
 - [ ] 符合「跨 Agent 協作協定，不是 orchestration 平台」：沒有偷偷加回鎖、lease、自動仲裁或 App 身分。
 - [ ] 需求從提案到驗收只在一張母單，沒有要求其他平台，也沒有另一套記憶系統。
 
 ## 二、一致性
-- [ ] `SKILL.md`、`references/protocol.md`、`assets/AGENTS.section.md`、`README.md`、`INSTALL.md` 的規則互不矛盾（標籤、母單審核流程、誰能 merge、誰能同意發布）。
+- [ ] `SKILL.md`、`references/protocol.md`、`assets/AGENTS.section.md`、`README.md`、`INSTALL.md` 的規則互不矛盾（標籤、四層審查、重要程度的標準、誰能 merge、誰能同意發布）。
 - [ ] 文件沒有個人姓名、帳號、特定設備或個人路徑。
 - [ ] 5 個標籤在各處名稱一致。
 - [ ] 改到 skill 資料夾的 PR 已更新 `SKILL.md` 的版號與 `CHANGELOG.md`，升的段位符合 `references/versioning.md`。
