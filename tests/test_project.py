@@ -179,10 +179,20 @@ class T(unittest.TestCase):
         thin = self.text("AGENTS.md")
         self.go("init", "--apply", "--replace-block", script=script)  # 精簡格式
         self.assertEqual(self.text("AGENTS.md"), thin)
-        bad = old.replace("0. 舊規則\n", "0. 舊規則\n\n" + own)  # 夾在舊規則裡，分不出來
-        self.put("AGENTS.md", bad)
-        self.assertIn("[衝突] AGENTS.md", self.go("init", "--apply", "--replace-block", script=script, code=1))
-        self.assertEqual(self.text("AGENTS.md"), bad)
+
+    def test_own_text_is_never_lost(self):
+        """在區塊的每一行後面插入自己的內容，不管哪種標題，更新後都要還在。"""
+        script = self.old_skill()
+        old = self.text("AGENTS.md")
+        self.go("init", "--apply", script=script)
+        for block in (old, self.text("AGENTS.md")):
+            lines = block.rstrip("\n").split("\n")
+            for i in range(len(lines) + 1):
+                for title in ("", "### 核心規則\n", "  ### 自訂\n", "自訂\n---\n"):
+                    self.put("AGENTS.md", "\n".join(lines[:i] + [title + "- 自己的內容"] + lines[i:]) + "\n")
+                    p = subprocess.run([sys.executable, str(script), "init", "--apply", "--replace-block", "--no-github"], cwd=self.r, env=self.env, capture_output=True, text=True)
+                    self.assertNotIn("Traceback", p.stderr)
+                    self.assertIn("- 自己的內容", self.text("AGENTS.md"), (i, title))
 
     def test_old_claude_template_is_updated(self):
         script = self.old_skill()
@@ -201,7 +211,10 @@ class T(unittest.TestCase):
         self.assertIn("[衝突] AGENTS.md", self.go("init", "--apply", script=script, code=1))
         self.assertEqual(before, self.text("AGENTS.md"))
         self.go("init", "--apply", "--replace-block", script=script)
-        self.assertNotIn("我們自己改的", self.text("AGENTS.md"))
+        a = self.text("AGENTS.md")
+        self.assertNotIn("核心規則", a)
+        self.assertIn("### 專案例外\n0. 我們自己改的\n<!--", a)
+        self.assertIn("[完成] AGENTS.md", self.go("check", script=script, code=3))
 
     def test_broken_or_newer_block(self):
         self.go("init", "--apply")

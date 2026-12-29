@@ -208,14 +208,19 @@ class Project:
         if now == want or mine and mine[0] == new[0] and mine[1] == settings.strip("\n"):  # 流程只寫在 skill，版號不同不必更新
             return self.add(OK, rel, f"協作區塊 v{had}")
         known = [split_block(t.strip("\n")) for t in [(SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8")] + history("assets/AGENTS.section.md")]
-        heads = lambda t: set(re.findall(r"^#+ .+$", t, re.M))
         if not mine or mine[0] not in [k[0] for k in known if k]:
-            if not mine or heads(mine[0]) - set().union(*(heads(k[0]) for k in known if k)):
+            if not mine:
                 self.show(rel, now, want)
-                return self.add(CONFLICT, rel, f"區塊 v{had} 有看不懂的結構或專案自己加的段落，沒有覆蓋；請移到「專案例外」或人工整理")
+                return self.add(CONFLICT, rel, f"區塊 v{had} 的結構看不懂，分不出專案設定與例外，沒有覆蓋；請人工整理")
             if not self.a.replace_block:
                 self.show(rel, now, want)
-                return self.add(CONFLICT, rel, f"區塊 v{had} 的共用規則被改過，或不是已知版本，沒有覆蓋。要保留的內容請移到「專案例外」，再加 --replace-block")
+                return self.add(CONFLICT, rel, f"區塊 v{had} 的共用規則被改過，或不是已知版本，沒有覆蓋。加 --replace-block 會更新，並把專案自己加或改的文字移到「專案例外」")
+            shared = {l for k in known if k for l in k[0].splitlines()}
+            own = [l for l in mine[0].splitlines() if l.strip() and l not in shared]
+            if own:
+                head, tail = want.rsplit(EXCEPTIONS + "\n", 1)
+                want = head + EXCEPTIONS + "\n" + "\n".join(own + ([] if mine[2] in ("", "- 無") else [mine[2]])) + "\n<!-- dual-agent-workflow:end -->"
+                self.add(NOTE, rel, f"專案自己加或改的 {len(own)} 行會移到「專案例外」，請確認還需要哪些")
         if mine and mine[0] == new[0]:
             return self.write(rel, old, text.replace(now, want, 1), "補上協作區塊的專案設定")
         self.write(rel, old, text.replace(now, want, 1), f"區塊 v{had} 更新為 v{self.version}，保留專案設定與例外")
@@ -425,7 +430,7 @@ def main():
     p.add_argument("--dir", default=".", help="要設定的 repo，預設是目前目錄")
     p.add_argument("--repo", help="GitHub repo，寫成 owner/name；預設從 remote 判斷")
     p.add_argument("--no-github", action="store_true", help="不連 GitHub，只處理本機檔案")
-    p.add_argument("--replace-block", action="store_true", help="區塊的共用規則被改過時仍替換；專案設定與例外照樣保留")
+    p.add_argument("--replace-block", action="store_true", help="區塊的共用規則被改過時仍更新；專案自己的文字移到「專案例外」")
     g = p.add_argument_group("新建協作區塊時的專案設定")
     g.add_argument("--owner", default="repo 擁有者", help="專案負責人的稱呼或角色")
     g.add_argument("--plan", default="無", help="長期規劃文件的連結")
