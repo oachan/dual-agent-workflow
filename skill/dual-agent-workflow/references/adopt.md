@@ -49,6 +49,24 @@ python3 <skill 目錄>/scripts/project.py check           # 唯讀檢查
 - 既有任務清單（例如 TASKS.md）：保留原檔。列出要轉成 issue 的項目，專案負責人同意後才建立。之後狀態以 issue 為準；原本的狀態欄怎麼處理，用 diff 提案。
 - 既有的工作流程文件：腳本會列出可能不同的地方（例如寫著 Codex 不審 PR、先在其他平台核准、另開設計卡、舊標籤），它只比對字詞，要自己看過前後文，再用 diff 提案改成一致。
 
-## 4. 更新專案區塊
+## 4. 建立 `dev` 分支
+
+只有 `main` 的 repo，專案負責人同意後才建立。設定腳本不處理這一步。
+
+1. 先查 CI 和自動部署：`dev` 要不要跑測試、推到 `dev` 會不會部署給人用。會的話先告訴專案負責人，不直接建立。
+2. 從最新的 `main` 建立並推送：
+
+   ```sh
+   git fetch origin
+   git ls-remote --heads origin dev               # 有輸出代表已經存在，不要重建
+   git push origin origin/main:refs/heads/dev
+   ```
+
+3. GitHub 的預設分支維持 `main`。開進 `dev` 的 PR 要指定 `--base dev`。
+4. 已經開著、目標是 `main` 的 PR，逐一告訴專案負責人，由專案負責人決定照舊合併或改成進 `dev`。
+
+**怎麼退回：** 確認 `dev` 的內容都已在 `main`，專案負責人同意後再刪除 `dev`。
+
+## 5. 更新專案區塊
 
 區塊在 `<!-- dual-agent-workflow:begin v<版號> -->` 與 `<!-- dual-agent-workflow:end -->` 之間；早期寫的 `v1` 視為舊版。skill 升版後再執行一次第 2 節的 `init`，看過預覽再套用。

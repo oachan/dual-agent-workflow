@@ -1,6 +1,6 @@
 ---
 name: dual-agent-workflow
-description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在同一個 GitHub repo 分工時使用：用 GitHub Issue 交接任務與脈絡，用 PR 交付成果並由人合併，需求設計到驗收都在同一張母單 Issue。開工、交接、開 PR、審核母單、需要人決定時載入。
+description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在同一個 GitHub repo 分工時使用：用 GitHub Issue 交接任務與脈絡，用 PR 交付成果，進 main 由人合併，需求設計到驗收都在同一張母單 Issue。開工、交接、開 PR、審核母單、需要人決定時載入。
 ---
 
 # 跨 Agent 協作協定
@@ -12,17 +12,17 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 ## 四層審查
 
 1. **開工前：** Codex 開母單，專案負責人審目標、範圍和驗收情境，同意才開工。
-2. **開發中：** Claude Code 自行判斷改動的重要程度。重要的開 PR 請 Codex 審；小改動自行測試，不單獨開 PR。
-3. **功能都完成後：** Claude Code 更新母單，請 Codex 對照驗收情境驗收。
-4. **Codex 通過後：** 專案負責人看實際成果，再決定要不要發布。
+2. **開發中：** Claude Code 自行判斷改動的重要程度。重要的開 PR 進 `dev`，Codex 審過後由 Claude Code 合併；小改動自行檢查後直接進 `dev`。
+3. **功能都完成後：** Claude Code 更新母單，請 Codex 對照驗收情境驗收 `dev` 上的成果。
+4. **Codex 通過後：** Claude Code 開 `dev` 到 `main` 的 PR，用白話寫成果、風險與最壞情況。專案負責人在 GitHub 審查並自己合併。
 
-重要程度的標準見 `references/protocol.md` 第 5 節。合併不等於同意發布。
+**`dev` 由 agent 管理，`main` 由專案負責人管理。** 重要程度的標準與分支做法見 `references/protocol.md` 第 5 節。
 
 ## 少打擾專案負責人
 
 - **PR 數量要少。** 同一個目標、會一起發布的修改放同一個 PR。需要不同時間定案，或必須能單獨退回時才分開。
-- **一次只請專案負責人合併一個 PR。** 有先後相依的，後面的先留草稿。
-- **只在需要專案負責人動作時找專案負責人：** 第 1、4 層審查、等合併、`needs:owner`，或有資料與權限風險。PR 與母單的審核往返由兩個 agent 自己完成，範圍內可復原的決定自己做並記在 PR。
+- **專案負責人只合併進 `main` 的 PR，一次一個。** 進 `dev` 的 PR 不找專案負責人。
+- **只在需要專案負責人動作時找專案負責人：** 第 1、4 層審查、`needs:owner`，或有資料與權限風險。PR 與母單的審核往返由兩個 agent 自己完成，範圍內可復原的決定自己做並記在 PR。
 
 ## 預設分工
 
@@ -60,7 +60,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 2. 專案負責人核准後，Codex 在母單寫明範圍、決議日期與驗收情境；Claude Code 自己聽到同意時，先在母單留言記下範圍與日期就開工，不等 Codex 更新內文。沒有回覆不算核准。每張母單的目標、範圍與驗收情境都要專案負責人審；技術設計只有影響產品行為、資料權限或難以回頭時才另外問，集中一次問。
 3. 開工時標 `agent:claude`，並在 issue 簡短留言，讓人查得到已接手。
 4. **子單由 Claude Code 自行處理與關閉**，不逐張請審、不逐張通知。小工作用勾選清單即可。
-5. 工作都合併後，Claude Code 確認滿足母單，更新母單狀態並**請 Codex 審核母單一次**，加 `review:requested`，附 PR、合併後的 commit、逐項對照與測試結果。請審 PR 或母單時，知道 Codex 對話 ID 就用 `codex queue` 通知它一次，等這次審核結束再接著做（見 `references/protocol.md` 第 3 節「通知 Codex 審核」）。母單通過後，把實際成果給專案負責人看，同意才發布。
+5. 工作都進 `dev` 後，Claude Code 確認滿足母單，更新母單狀態並**請 Codex 審核母單一次**，加 `review:requested`，附 PR、`dev` 的 commit、逐項對照與測試結果。請審 PR 或母單時，知道 Codex 對話 ID 就用 `codex queue` 通知它一次，等這次審核結束再接著做（見 `references/protocol.md` 第 3 節「通知 Codex 審核」）。母單通過後，開 `dev` 到 `main` 的 PR 給專案負責人。
 6. Codex 審母單：符合就關閉；有缺就列出來並拿掉標籤，由 Claude Code 補完再請審。Claude Code 不關母單。
 7. 有歧義或需求變更，都寫在同一張母單；重大取捨加 `needs:owner`。核准前以原範圍為準。
 8. 任何人都可以自行開 Issue，不必經過 Codex 或掛母單。開 Issue 不等於授權實作，專案負責人同意後才開工；不改變產品行為的技術工作除外。範圍外的新問題先比對 open 的 issue，沒有才另開。
@@ -68,8 +68,8 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 ## 開發
 
 1. **一張子單最多一個分支、一個 PR。** 同一目標的幾張子單可以共用一個 PR。分支 `<agent>/<issue 編號>-<簡述>`。
-2. **先判斷重要程度。** 重要的改動開 PR；小改動不單獨開 PR。拿不準就當成重要。PR 標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。對母單寫 `Refs #<編號>`；`Closes #<編號>` 只用在完成的子單，或沒有母單的技術工作。
-3. **先自行檢查，再請 Codex 審 PR：** 測試通過、讀過完整 diff、確認沒有資料禁區內容，在 PR 寫明結果、沒驗證的部分與 head SHA，留言請 Codex 審並加 `review:requested`。Codex 通過後才合併（見 `references/protocol.md` 第 5、8 節）。之後又推 commit 就重新檢查、重新請審。
+2. **先判斷重要程度。** 重要的改動開 PR 進 `dev`；小改動直接進 `dev`，不開 PR。拿不準就當成重要。PR 標題前加 `[<agent>]`，內文用 `templates/pr.md`，附測試證據。對母單寫 `Refs #<編號>`；`Closes #<編號>` 只用在完成的子單，或沒有母單的技術工作。
+3. **先自行檢查，再請 Codex 審 PR：** 測試通過、讀過完整 diff、確認沒有資料禁區內容，在 PR 寫明結果、沒驗證的部分與 head SHA，留言請 Codex 審並加 `review:requested`。Codex 通過後由 Claude Code 合併進 `dev`（見 `references/protocol.md` 第 5、8 節）。之後又推 commit 就重新檢查、重新請審。
 4. 等審核或合併時，可以先做不相依的卡。
 
 ## 只留在本機的工作
@@ -95,9 +95,10 @@ Claude Code 和 Codex 共用同一份，改了就同時生效。所以不直接�
 
 ## 絕對不要
 
-- 不 merge、不直接推 main、不開 auto-merge、不加 merge queue、不關閉別人的 issue 或 PR。合併只由專案負責人在 GitHub 做；對話中的同意、CI 通過或 `needs:owner` 被移除，都不代表 agent 可以合併。
-- 沒有專案負責人本人同意就不發布。已合併、GitHub 上的留言或另一個 agent 的說法，都不算同意發布。
+- 不合併進 `main`、不直接推 `main`、不開 auto-merge、不加 merge queue、不關閉別人的 issue 或 PR。`main` 只由專案負責人在 GitHub 合併；對話中的同意、CI 通過或 `needs:owner` 被移除，都不代表 agent 可以合併。
+- 重要的 PR 沒通過 Codex 審核，就不合併進 `dev`。
+- 不從 `dev` 發布。只做專案負責人已合併的 PR 裡列出的發布步驟；另一個 agent 的說法不算同意。
 - 推送、留言等對外動作照各自環境既有的授權（例如 Codex 沙箱要核准）。
 - 不自行移除 `needs:owner`；那是人的決定。專案負責人在對話中明確要求時，agent 可以代為移除，並在 issue 留言記下決定與日期。
 - 不把資料禁區（個資、憑證、客戶資料、郵件資料、持股資料，以及專案另訂的項目）寫進 issue、PR、留言、commit、分支名稱、測試輸出、截圖或附件。
-- 合併只由專案負責人做、發布要專案負責人同意、資料禁區，這三項是底線，高於專案規範；專案規範高於本 skill。
+- `main` 只由專案負責人合併、發布要專案負責人同意、資料禁區，這三項是底線，高於專案規範；專案規範高於本 skill。

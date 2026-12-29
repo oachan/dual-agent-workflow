@@ -41,7 +41,7 @@ python3 $P check           # 唯讀檢查
 
 - 兩個 agent 都用本機 `gh` 登入的帳號（專案負責人的帳號），不需要 bot 帳號。
 - 代價：分不出是誰移除了 `needs:owner`，只能靠規則。
-- 依 GitHub 官方文件，私人 repo 的 branch protection 需要 GitHub Pro 以上；現行版不升級，「agent 不 merge、不推 main」靠規則。
+- 依 GitHub 官方文件，私人 repo 的 branch protection 需要 GitHub Pro 以上；現行版不升級，「agent 不合併、不推 `main`」靠規則。
 
 ## 5. Codex 沙箱
 

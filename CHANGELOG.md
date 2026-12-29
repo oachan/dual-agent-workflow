@@ -6,14 +6,16 @@
 
 分工改變，所以升主版號。
 
-- 改成四層審查：專案負責人審母單 → Codex 審重要的 PR → Codex 審核母單 → 專案負責人看成果並決定發布。取代「Codex 不審 PR」。
-- Claude Code 自行判斷改動的重要程度。重要的開 PR 請 Codex 審；小改動不單獨開 PR，在請審母單時列出。
+- 改成四層審查：專案負責人審母單 → Codex 審重要的 PR → Codex 審核母單 → 專案負責人審查並合併進 `main`。取代「Codex 不審 PR」。
+- 用兩條分支區分：`dev` 由 Claude Code 合併，`main` 只由專案負責人在 GitHub 合併。取代 4.3.0「在對話中點名同意後由 agent 合併」。
+- Claude Code 自行判斷改動的重要程度。重要的開 PR 進 `dev`，Codex 審過才合併；小改動直接進 `dev`，在請審母單時列出。
+- 專案負責人合併進 `main` 就是同意發布那一版，只做 PR 列出的步驟。取代 4.5.0「合併與發布分開同意」。
+- 加入建立 `dev`、以及 `main` 被直接修改時的同步方式。還沒有 `dev` 的 repo，改動都用 PR 進 `main`，由專案負責人合併。
 - `review:requested` 也用在 PR，`codex queue` 通知也用在請審 PR。
-- PR 由專案負責人在 GitHub 合併，agent 不代為合併。取代 4.3.0「在對話中點名同意後由 agent 合併」，以及 4.5.0「一般 PR 只需點頭」。
 - 合併後不必特地回報：能收到 PR 事件就用它接續，否則 Claude Code 下次開始工作時先查 PR 狀態。不定時檢查。
 - `scripts/project.py` 改為提示「Codex 不審 PR」的舊規則，不再提示「Codex 審 PR」。
 
-**專案要做的事：** 執行 `project.py init` 看預覽，專案負責人同意後更新 `AGENTS.md` 區塊。舊區塊仍寫「Codex 不審 PR」。`review:requested` 標籤的說明文字不會自動更新，不影響使用。
+**專案要做的事：** 執行 `project.py init` 看預覽，專案負責人同意後更新 `AGENTS.md` 區塊。舊區塊仍寫「Codex 不審 PR」。要用 `dev` 的，照 `adopt.md` 第 4 節建立。`review:requested` 標籤的說明文字不會自動更新，不影響使用。
 
 ## 4.5.0
 
