@@ -190,7 +190,8 @@ class T(unittest.TestCase):
     def test_broken_or_newer_block(self):
         self.go("init", "--apply")
         good = self.text("AGENTS.md")
-        for bad in (good + good, good.replace("<!-- dual-agent-workflow:end -->", ""), good.replace(f"begin v{VERSION}", "begin v99.0.0")):
+        for bad in (good + good, good.replace("<!-- dual-agent-workflow:end -->", ""), good.replace(f"begin v{VERSION}", "begin v99.0.0"),
+                    good.replace("### 專案例外\n- 無", "### 專案例外 \n- 要先跑測試")):
             self.put("AGENTS.md", bad)
             self.go("init", "--apply", "--replace-block", code=1)
             self.assertEqual(self.text("AGENTS.md"), bad)

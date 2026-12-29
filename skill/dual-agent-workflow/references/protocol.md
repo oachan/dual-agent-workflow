@@ -1,6 +1,6 @@
 # 協作規則
 
-這份是唯一的完整版。SKILL.md、AGENTS 區塊與 README 只放摘要；說法不同時以這份為準，並修正摘要。
+這份是唯一的完整版。SKILL.md 與 README 只放摘要，專案的 AGENTS 區塊只指向本 skill；說法不同時以這份為準，並修正摘要。
 
 **原則：先建立協作協定，再依實際遇到的問題補機制。** 每條規則都靠 agent 自己遵守；GitHub 只負責讓狀態看得到。
 
@@ -117,7 +117,7 @@
 ### 認領
 
 - 預設由 Claude Code 開發、Codex 驗收。專案負責人可明確改派；改由 Codex 開發時，由 Claude Code 驗收。`agent:codex` 只用在明確派給 Codex 執行的工作。
-- `agent:` 標籤表示誰負責整張卡，另一方不接手實作。**但仍可修改自己負責的文件，** 不必改標籤：動工前在母單留言寫明分支與檔案；通常從母單分支另開 `<agent>/<母單編號>-<簡述>`，再開 PR 併回母單分支，由 Claude Code 合併。
+- `agent:` 標籤表示誰負責整張卡，另一方不接手實作。**但仍可修改自己負責的文件，** 不必改標籤：動工前在母單留言寫明分支與檔案；通常從母單分支另開 `<agent>/<母單編號>-<簡述>`，再開 PR 併回母單分支，由 Claude Code 合併。使用者文件需要更新時，Claude Code 在母單寫明；Codex 可以在開發中先改，也可以在驗收時一併補上。
 - 沒標的，只能認領已授權、符合自己角色、也沒有 `needs:owner` 或 `blocked` 的：
   1. 加自己的標籤，留言「開工｜<agent>｜分支 `<名稱>`｜skill `<版號>`」。
   2. 重讀標籤和留言。另一方也留了開工留言時，**較早的留言者繼續**；較晚的拿掉自己的標籤，留言「退出｜<agent>」。專案負責人已改派就照新指派。
@@ -184,7 +184,7 @@ git merge origin/main                                  # 不用 rebase，不強�
 | 誰 | 讀 | 寫 |
 |---|---|---|
 | Claude Code（本機） | 本 skill；`gh issue view`、`gh pr view` | 用 `gh` 留言、加標籤、開 PR |
-| Claude Code（雲端） | repo 與 GitHub；讀不到本機上未進 Git 的檔案 | 可以推分支、開 PR、留言；不接「僅本機」的卡 |
+| Claude Code（雲端） | repo 與 GitHub；讀不到本機上未進 Git 的檔案，沒有安裝 skill 時只做唯讀的工作 | 可以推分支、開 PR、留言；不接「僅本機」的卡 |
 | Codex CLI（本機） | 同一份 skill（symlink 共用） | 同上。workspace-write 沙箱預設不能上網，`gh` 需要專案負責人核准，或由專案負責人決定開放網路 |
 | Codex（雲端，ChatGPT 裡的 Codex） | repo | 依 OpenAI 說明可以推程式碼、開 PR；能否寫 issue 留言未查證 |
 | ChatGPT app | 依 OpenAI 說明，GitHub app 只能讀 repo、分析與搜尋程式碼 | 不能直接寫 GitHub：起草 issue 或交接內容，由專案負責人貼上或交給 Codex／Claude 建立 |

@@ -209,6 +209,9 @@ class Project:
             return self.add(OK, rel, f"協作區塊 v{had}")
         known = [split_block(t.strip("\n")) for t in [(SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8")] + history("assets/AGENTS.section.md")]
         if not mine or mine[0] not in [k[0] for k in known if k]:
+            if not mine:
+                self.show(rel, now, want)
+                return self.add(CONFLICT, rel, f"區塊 v{had} 的結構看不懂，分不出專案設定與例外，沒有覆蓋；請人工整理")
             if not self.a.replace_block:
                 self.show(rel, now, want)
                 return self.add(CONFLICT, rel, f"區塊 v{had} 的共用規則被改過，或不是已知版本，沒有覆蓋。要保留的內容請移到「專案例外」，再加 --replace-block")
