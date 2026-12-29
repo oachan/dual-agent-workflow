@@ -238,8 +238,8 @@ class T(unittest.TestCase):
             self.assertEqual(listing(), sorted(before + ["CLAUDE.md", ".github/ISSUE_TEMPLATE", ".github/ISSUE_TEMPLATE/task.md", ".github/pull_request_template.md"]))
 
     def test_conflicting_flow_rules(self):
-        bad = ["PR 不經 Codex 審核。", "需求需先在 Notion 核准。", "Codex 不審 PR。", "Approval in Jira is required before work starts.", "設計要經外部平台批准才能開工"]
-        fine = ["重要的 PR 由 Codex 審查。", "Every pull request must be reviewed by Codex.", "不需要在 Notion 核准。", "Codex 審核母單。", "Notion 放長期規劃。", "PR 由專案負責人核准後合併。"]
+        bad = ["Codex 必須審查每一個 PR。", "需求需先在 Notion 核准。", "PR 開好後，由 Codex 審查，不必等其他人。", "Every pull request must be reviewed by Codex.", "Approval in Jira is required before work starts.", "設計要經外部平台批准才能開工"]
+        fine = ["PR 不經 Codex 審核。", "Codex 不審 PR。", "不需要在 Notion 核准。", "Codex 審核母單。", "Notion 放長期規劃。", "PR 由專案負責人核准後合併。"]
         self.put("AGENTS.md", "\n".join(bad + fine) + "\n")
         self.go("init", "--apply")
         self.assertTrue(self.text("AGENTS.md").startswith("\n".join(bad + fine) + "\n"))
@@ -271,7 +271,7 @@ class T(unittest.TestCase):
         self.assertFalse((self.r / "AGENTS.md").exists())
 
     def test_old_rules_are_listed(self):
-        self.put("CLAUDE.md", "@AGENTS.md\nPR 不用 Codex 審查。\n")
+        self.put("CLAUDE.md", "@AGENTS.md\n提交 PR 供 Codex 審查。\n")
         self.put("docs/engineering-workflow.md", "先開設計卡\n")  # 還沒 git add 也要查到
         out = self.go("init")
         self.assertIn("CLAUDE.md:2", out)

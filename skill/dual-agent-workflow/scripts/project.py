@@ -21,16 +21,16 @@ LABELS = {
     "agent:codex": ("1F6FEB", "由 Codex 負責"),
     "needs:owner": ("D93F0B", "等專案負責人決定"),
     "blocked": ("B60205", "外部原因卡住"),
-    "review:requested": ("FBCA04", "PR 或母單等 Codex 審核"),
+    "review:requested": ("FBCA04", "母單已完成，等 Codex 審核"),
 }
 OLD_RULES = [
     (re.compile(r"review:(approved|changes-requested)"), "已不使用的審查標籤"),
     (re.compile(r"needs:(?!owner\b)[a-z]\w*"), "舊的待決定標籤，現在是 needs:owner"),
     (re.compile(r"設計卡|設計 ?PR"), "可能另開設計卡或設計 PR"),
-    (re.compile(r"Codex ?不審 ?PR|PR ?不(經|用|需要?) ?Codex", re.I), "舊規則：Codex 不審 PR，現在重要的 PR 由 Codex 審"),
 ]
 # 同一句裡同時出現一組裡的每個字詞，而且沒有「不審」「不經 Codex」這類否定，才算。
 OLD_FLOWS = [
+    ([r"Codex", r"審|review", r"(?<![a-z])PRs?(?![a-z])|pull request"], "可能要求 Codex 審 PR"),
     ([r"Notion|Jira|Confluence|Linear|Trello|Asana|外部|其他平台", r"核准|批准|審批|簽核|approv"], "可能要求先在其他平台核准"),
 ]
 NEGATED = re.compile(r"(不|無須|無需|免|\bnot |n't )(必|用|需|要|再|由|請|經|在|到|be |need |require )*\s*(Codex|Notion|Jira|外部|其他平台|審|看|核准|批准|review|approv)", re.I)
