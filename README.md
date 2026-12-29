@@ -7,7 +7,7 @@
 ```
 母單 Issue：提案 → 討論 → 決議 → 開發 → 驗收（Codex 管理）
    └─ 子單／勾選清單：Claude Code 自行處理
-GitHub PR：實作成果、測試證據、自行檢查結果；專案負責人同意後合併
+GitHub PR：實作成果、測試證據、自行檢查結果；由專案負責人合併
               ▲
 Shared Skill：怎麼交接、怎麼審核母單、何時找專案負責人
    Claude Code ─┘ └─ Codex          ChatGPT：規劃與起草（GitHub 只能讀）
@@ -29,8 +29,8 @@ Shared Skill：怎麼交接、怎麼審核母單、何時找專案負責人
 - PR 數量要少，盡量不打擾專案負責人：同一目標的修改放同一個 PR，一次只請專案負責人合併一個。
 - 子單由 Claude Code 自行處理；全部合併並滿足母單後，才請 Codex 審核母單一次。
 - 一張子單最多一個 PR。開發者開完 PR 就做下一張卡。
-- PR 不經 Codex 審核：開發者自行測試與檢查，專案負責人在對話中點名同意後，由開 PR 的 agent 合併。同意合併不等於同意發布。母單第三次審核仍不通過就交給專案負責人。
-- 沒有同意不 merge、不發布，也不推 main、不自行移除 `needs:owner`。現行版不用 branch protection，這些都是規則約束。
+- PR 不經 Codex 審核：開發者自行測試與檢查，由專案負責人在 GitHub 審查並合併。合併不等於同意發布。母單第三次審核仍不通過就交給專案負責人。
+- agent 不 merge、不推 main、沒有同意不發布、不自行移除 `needs:owner`。現行版不用 branch protection，這些都是規則約束。
 
 ## 目錄
 
