@@ -74,8 +74,8 @@ def history(rel):
 
 
 def split_block(text):
-    """回傳（共用規則, 專案設定, 專案例外）；結構不符時回傳 None。5.1.0 以前，設定和例外之間還有完整流程。"""
-    m = re.fullmatch(r"(.*?" + SETTINGS + r"\n)(.*?)(\n(?:### (?!專案例外).*?\n)?" + EXCEPTIONS + r"\n)(.*?)(\n?<!-- dual-agent-workflow:end -->)", text, re.S)
+    """回傳（共用規則, 專案設定, 專案例外）；結構不符時回傳 None。5.1.0 以前，設定和例外之間還有完整流程；專案在設定裡自己加的標題算專案設定。"""
+    m = re.fullmatch(r"(.*?" + SETTINGS + r"\n)(.*?)(\n(?:### (?:預設分工|核心規則)\n.*?\n)?" + EXCEPTIONS + r"\n)(.*?)(\n?<!-- dual-agent-workflow:end -->)", text, re.S)
     if not m or text.count(SETTINGS) != 1 or text.count(EXCEPTIONS) != 1:
         return None
     shared = re.sub(r"(begin v)\S+", r"\1", m[1]) + m[3] + m[5].lstrip("\n")
@@ -208,10 +208,11 @@ class Project:
         if now == want or mine and mine[0] == new[0] and mine[1] == settings.strip("\n"):  # 流程只寫在 skill，版號不同不必更新
             return self.add(OK, rel, f"協作區塊 v{had}")
         known = [split_block(t.strip("\n")) for t in [(SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8")] + history("assets/AGENTS.section.md")]
+        heads = lambda t: set(re.findall(r"^#+ .+$", t, re.M))
         if not mine or mine[0] not in [k[0] for k in known if k]:
-            if not mine:
+            if not mine or heads(mine[0]) - set().union(*(heads(k[0]) for k in known if k)):
                 self.show(rel, now, want)
-                return self.add(CONFLICT, rel, f"區塊 v{had} 的結構看不懂，分不出專案設定與例外，沒有覆蓋；請人工整理")
+                return self.add(CONFLICT, rel, f"區塊 v{had} 有看不懂的結構或專案自己加的段落，沒有覆蓋；請移到「專案例外」或人工整理")
             if not self.a.replace_block:
                 self.show(rel, now, want)
                 return self.add(CONFLICT, rel, f"區塊 v{had} 的共用規則被改過，或不是已知版本，沒有覆蓋。要保留的內容請移到「專案例外」，再加 --replace-block")

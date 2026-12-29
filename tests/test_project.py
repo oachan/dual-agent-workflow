@@ -168,6 +168,22 @@ class T(unittest.TestCase):
         self.put("AGENTS.md", old.replace("這裡不重寫", "我們自己改的"))
         self.assertIn("[衝突] AGENTS.md", self.go("init", "--apply", code=1))
 
+    def test_own_headings_in_block_are_kept(self):
+        script = self.old_skill()
+        old = self.text("AGENTS.md")
+        own = "### 我們的測試\n- 要先跑測試\n"
+        self.put("AGENTS.md", old.replace("\n### 核心規則", "\n" + own + "\n### 核心規則"))  # 舊格式，加在設定後面
+        self.go("init", "--apply", script=script)
+        self.assertIn(own, self.text("AGENTS.md"))
+        self.assertNotIn("0. 舊規則", self.text("AGENTS.md"))
+        thin = self.text("AGENTS.md")
+        self.go("init", "--apply", "--replace-block", script=script)  # 精簡格式
+        self.assertEqual(self.text("AGENTS.md"), thin)
+        bad = old.replace("0. 舊規則\n", "0. 舊規則\n\n" + own)  # 夾在舊規則裡，分不出來
+        self.put("AGENTS.md", bad)
+        self.assertIn("[衝突] AGENTS.md", self.go("init", "--apply", "--replace-block", script=script, code=1))
+        self.assertEqual(self.text("AGENTS.md"), bad)
+
     def test_old_claude_template_is_updated(self):
         script = self.old_skill()
         claude, assets = self.text("CLAUDE.md"), script.parents[1] / "assets/CLAUDE.md"
