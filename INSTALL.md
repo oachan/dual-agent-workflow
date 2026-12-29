@@ -1,6 +1,6 @@
 # 安裝
 
-以下在本機進行，**等這個 repo 的 PR 合併之後**再做。不必安裝套件，只有 symlink 與 GitHub 設定。
+以下在本機進行，**等專案負責人合併這個 repo 的 PR 之後**再做。不必安裝套件，只有 symlink 與 GitHub 設定。
 
 需求：git、GitHub CLI（`gh`，已登入）、Python 3.9 以上（專案設定腳本用）、Claude Code、Codex。
 
@@ -41,7 +41,7 @@ python3 $P check           # 唯讀檢查
 
 - 兩個 agent 都用本機 `gh` 登入的帳號（專案負責人的帳號），不需要 bot 帳號。
 - 代價：分不出是誰移除了 `needs:owner`，只能靠規則。
-- 依 GitHub 官方文件，私人 repo 的 branch protection 需要 GitHub Pro 以上；現行版不升級，「沒有同意不 merge、不推 main」靠規則。
+- 依 GitHub 官方文件，私人 repo 的 branch protection 需要 GitHub Pro 以上；現行版不升級，「agent 不合併、不推 `main`」靠規則。
 
 ## 5. Codex 沙箱
 
@@ -52,7 +52,7 @@ python3 $P check           # 唯讀檢查
 
 沒被核准或沒有網路時，不必開全域網路：Codex 能用已授權的 GitHub connector 讀就用它讀；要寫的內容做成署名草稿加待補動作清單，交給專案負責人或 Claude 代送（protocol.md 第 6 節「連不上 GitHub 或缺權限時」）。
 
-沒人在場時，Codex 收到 Claude 的審核通知也會卡在這項權限：不能用 `gh` 讀寫母單。要不要放行由專案負責人決定，agent 不自行修改 Codex 設定。
+沒人在場時，Codex 收到 Claude 的驗收通知也會卡在這項權限：不能用 `gh` 讀寫母單，會等到有人按核准。等待與接續的做法見 protocol.md 第 3 節「通知 Codex」。要不要放行由專案負責人決定，agent 不自行修改 Codex 設定。
 
 PR #1 審查時 Codex 實測：在 worktree 裡 `git commit` 會因無法建立 `index.lock` 失敗，commit 也需要核准在沙箱外執行。
 
