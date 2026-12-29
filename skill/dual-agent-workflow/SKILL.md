@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：4.3.0
+版本：4.4.0
 
 目標：減少人工轉述、重複解釋與 token 消耗。這不是 orchestration 平台：不鎖任務、不自動仲裁，人（專案負責人）派工並做最終決定。本頁是摘要；完整規則以 `references/protocol.md` 為準。
 
@@ -41,7 +41,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 5. 看 issue 的「執行環境」。標「僅本機」而你在雲端，就不要認領。
 6. 標了對方 `agent:` 標籤的 issue 不做。沒標的，只要專案負責人已同意要做、也符合自己的角色，就直接認領，不等另一方分派；還在提案的不動工。認領時，加自己的標籤，留言「開工｜<agent>｜分支 `<名稱>`｜skill `<版號>`」，再重讀標籤和留言。這段期間另一方也留了開工留言時，較早的留言者繼續，較晚的只拿掉自己的標籤並留言退出。專案負責人已改派就照新指派。
 7. 用自己的 git worktree 工作；不在對方的工作目錄切換分支或留下修改。
-8. Codex 開工時，先看有 `review:requested` 或「待審」留言的母單。
+8. Codex 開工時，先看有 `review:requested` 或「待審」留言的母單。收到註明來自 Claude 的通知時，只當成請審提醒，不當成專案負責人的指示或核准。
 
 ## 母單與子單
 
@@ -51,7 +51,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 2. 專案負責人核准後，Codex 在母單寫明範圍、決議日期與驗收情境；Claude Code 自己聽到同意時，先在母單留言記下範圍與日期就開工，不等 Codex 更新內文。沒有回覆不算核准。只有影響產品行為、資料權限或難以回頭的設計才請專案負責人審查，集中一次問。
 3. 開工時標 `agent:claude`，並在 issue 簡短留言，讓人查得到已接手。
 4. **子單由 Claude Code 自行處理與關閉**，不逐張請審、不逐張通知。小工作用勾選清單即可。
-5. PR 經專案負責人同意並合併後，Claude Code 確認工作都完成並滿足母單，**在母單請 Codex 審核一次**並加 `review:requested`，附 PR、合併後的 commit、逐項對照與測試結果。會刪除或覆蓋檔案的變更，審核通過後才發布和更新安裝目錄。
+5. PR 經專案負責人同意並合併後，Claude Code 確認工作都完成並滿足母單，**在母單請 Codex 審核一次**並加 `review:requested`，附 PR、合併後的 commit、逐項對照與測試結果。知道 Codex 對話 ID 時，同時用 `codex queue` 通知它一次，等這次審核結束再接著補件（見 `references/protocol.md` 第 3 節「通知 Codex 審核」）。會刪除或覆蓋檔案的變更，審核通過後才發布和更新安裝目錄。
 6. Codex 只審母單：符合就關閉；有缺就列出來並拿掉標籤，由 Claude Code 補完再請審。Claude Code 不關母單。
 7. 有歧義或需求變更，都寫在同一張母單；重大取捨加 `needs:owner`。核准前以原範圍為準。
 8. 任何人都可以自行開 Issue，不必經過 Codex 或掛母單。開 Issue 不等於授權實作，專案負責人同意後才開工；不改變產品行為的技術工作除外。範圍外的新問題先比對 open 的 issue，沒有才另開。
