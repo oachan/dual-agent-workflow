@@ -7,17 +7,17 @@
 分工改變，所以升主版號。
 
 - 改成四層審查：專案負責人審母單 → Codex 審重要的 PR → Codex 審核母單 → 專案負責人審查並合併進 `main`。取代「Codex 不審 PR」。
-- 用兩條分支區分：`dev` 由 Claude Code 合併，`main` 只由專案負責人在 GitHub 合併。取代 4.3.0「在對話中點名同意後由 agent 合併」。
-- Claude Code 自行判斷改動的重要程度。重要的開 PR 進 `dev`，Codex 審過才合併；小改動直接進 `dev`，在請審母單時列出。
-- 合併進 `main` 預設只代表合併。專案可以事先在 `AGENTS.md` 約定哪些發布步驟合併後直接做，其他另外問；沒有反對不算同意。
+- 每張母單從 `main` 開一條分支，驗收通過就各自送一個進 `main` 的 PR，不互相等待。母單分支由 Claude Code 合併，`main` 只由專案負責人在 GitHub 合併。取代 4.3.0「在對話中點名同意後由 agent 合併」。
+- Claude Code 自行判斷改動的重要程度。重要的開 PR 進母單分支，Codex 審過才合併；小改動直接進母單分支，在請審母單時列出。
+- 專案負責人合併進 `main` 就是發布。PR 先列清楚合併後會做的步驟，沒列出的另外問。取代 4.5.0「合併與發布分開同意」。
 - Codex 審核通過後母單先不關。專案負責人退回時沿用同一張母單和同一個 PR；合併進 `main` 後，Codex 核對版本才關閉。
 - 專案可以指定 Codex 必審的項目。Codex 驗收時要主動找反例。
-- 加入建立 `dev`、以及 `main` 被直接修改時的同步方式。還沒有 `dev` 的 repo，改動都用 PR 進 `main`，由專案負責人合併。
+- 加入 `main` 有新內容時，母單分支怎麼同步與補審。
 - `review:requested` 也用在 PR，`codex queue` 通知也用在請審 PR。
 - 合併後不必特地回報：能收到 PR 事件就用它接續，否則 Claude Code 下次開始工作時先查 PR 狀態。不定時檢查。
 - `scripts/project.py` 改為提示「Codex 不審 PR」的舊規則，不再提示「Codex 審 PR」。
 
-**專案要做的事：** 執行 `project.py init` 看預覽，專案負責人同意後更新 `AGENTS.md` 區塊。舊區塊仍寫「Codex 不審 PR」。要用 `dev` 的，照 `adopt.md` 第 4 節建立。`review:requested` 標籤的說明文字不會自動更新，不影響使用。
+**專案要做的事：** 執行 `project.py init` 看預覽，專案負責人同意後更新 `AGENTS.md` 區塊。舊區塊仍寫「Codex 不審 PR」。`review:requested` 標籤的說明文字不會自動更新，不影響使用。
 
 ## 4.5.0
 
