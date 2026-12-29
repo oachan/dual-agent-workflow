@@ -2,6 +2,15 @@
 
 版號規則見 `skill/dual-agent-workflow/references/versioning.md`。最新的在最上面。
 
+## 4.4.0
+
+- 母單待審時，Claude Code 用 `codex queue` 通知指定的 Codex 對話一次，等這次審核結束就接著補件，不用專案負責人轉達。不設排程，也不定時檢查。
+- 通知要註明來自 Claude、不代表專案負責人核准。對話 ID 只記在本機，不寫進 GitHub。
+- 不知道 ID、送不出去或在雲端時，照原本的標籤流程。
+- Codex 不反過來叫醒 Claude Code。
+
+**專案要做的事：** 不必改 `AGENTS.md`。要使用通知時，由專案負責人告訴 Claude Code 這個專案用哪個 Codex 對話。Codex 沒有 `gh` 權限時，仍要專案負責人核准才能完成審核。
+
 ## 4.3.0
 
 - 專案負責人在對話中點名同意某個 PR 後，由開 PR 的 agent 合併並做完請求裡列出的後續，不用再到 GitHub 按，也不用回報「已合併」。
