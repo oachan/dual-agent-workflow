@@ -55,7 +55,7 @@ git switch feature/<名稱> && git merge --ff-only origin/feature/<名稱>
 git merge origin/main      # 不用 rebase，不強制推送
 ```
 
-同步後重跑受影響的測試。衝突時以 `main` 為準，看不出來就加 `needs:owner`。需要別張母單的成果時，等它進 `main`；確定一起發布的才共用分支。專案已規定用 `dev` 這類分支時，照專案規範。
+同步後重跑受影響的測試。衝突時以 `main` 為準，看不出來就加 `needs:owner`。需要別張母單的成果時，等它進 `main`，不共用分支。專案已規定用 `dev` 這類分支時，照專案規範。
 
 ## 進 `main` 的 PR
 
