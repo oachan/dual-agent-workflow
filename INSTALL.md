@@ -52,7 +52,7 @@ python3 $P check           # 唯讀檢查
 
 沒被核准或沒有網路時，不必開全域網路：Codex 能用已授權的 GitHub connector 讀就用它讀；要寫的內容做成署名草稿加待補動作清單，交給專案負責人或 Claude 代送。
 
-沒人在場時，Codex 收到 Claude 的驗收通知也會卡在這項權限：不能用 `gh` 讀寫母單，會等到有人按核准。等待與接續的做法見 protocol.md「通知 Codex」。要不要放行由專案負責人決定，agent 不自行修改 Codex 設定。
+Claude Code 請 Codex 審查時不需要這項權限：Codex 只讀本機檔案，結果由 Claude Code 代貼，見 protocol.md「請 Codex 審查」。要不要放行由專案負責人決定，agent 不自行修改 Codex 設定。
 
 PR #1 審查時 Codex 實測：在 worktree 裡 `git commit` 會因無法建立 `index.lock` 失敗，commit 也需要核准在沙箱外執行。
 

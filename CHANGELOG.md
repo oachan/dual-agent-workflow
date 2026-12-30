@@ -10,6 +10,7 @@
 - 規則集中在 `SKILL.md`，`protocol.md` 只放格式與指令，兩份不再重複。
 - 縮短母單、PR、交接與請審留言的範本。
 - 另一個 Claude 對話的檢查只用在高風險的改動。
+- 請 Codex 審查改用每次另開的獨立對話（`codex exec --ephemeral`，唯讀），取代 `codex queue`。原做法會占住專案負責人的 Codex 對話。測試由 Claude Code 跑，附輸出給 Codex。
 
 **專案要做的事：** 不必改。
 

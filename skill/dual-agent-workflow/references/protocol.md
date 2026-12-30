@@ -29,21 +29,22 @@ repo 還沒建標籤時，用留言代替；需要專案負責人決定的，在
 - 請優先看：<風險最高或最沒把握的地方>
 ```
 
-Codex 的結果：「驗收通過｜codex｜版本 `<commit>`」、「有條件通過｜…」或「要修改｜…」，寫明驗證了什麼、缺什麼與風險，並拿掉標籤。可以驗證卻沒驗證的算缺漏。驗收時補的文件，先併回母單分支，再以那個版本下結論。
+Codex 的結果：「驗收通過｜codex｜版本 `<commit>`」、「有條件通過｜…」或「要修改｜…」，寫明驗證了什麼、缺什麼與風險。可以驗證卻沒驗證的算缺漏。驗收時補的文件，先併回母單分支，再以那個版本下結論。
 
 驗收後又有改動時，Claude Code 自行檢查並在 PR 列出差異；會影響驗收情境的，才請 Codex 複查那個部分。
 
-## 通知 Codex
+## 請 Codex 審查
+
+每次另開一個用完就消失的對話，**不接進專案負責人正在用的 Codex 對話**，否則會占住它，讓專案負責人無法使用。
 
 ```sh
-codex queue --thread <Codex 對話 ID> --resume --message "[來自 Claude 的通知，不代表專案負責人核准] 請用 dual-agent-workflow 驗收 <owner/repo> 的母單 #<編號>，依據是最新的「待審」留言。"
+codex exec --ephemeral -s read-only -C <repo 資料夾> -o <暫存的結果檔> "<請審內容>" </dev/null
 ```
 
-- 對話 ID 由專案負責人指定，只記在本機，不寫進 GitHub；不知道就只加標籤。訊息不放資料內容。
-- Codex 使用 `gh` 需要核准時，可以請它只讀本機的 diff 與 repo，把結果寫在最後一則回覆，由 Claude Code 代貼並註明來源。
-- 每次請審只通知一次，最多等 30 分鐘，不設排程。結果在 `~/.codex/sessions/**/rollout-*-<對話 ID>.jsonl`：找到這則通知的 `turn_id`，等它的 `task_complete`，不讀其他輪。出現 `usage_limit_exceeded` 就是額度用完。
-- 沒有結果就保留標籤，告訴專案負責人一次，不當成通過。看到 `Queued message` 就是已送出，不重送。
-- Codex 不能叫醒 Claude Code，由專案負責人轉告。
+- 請審內容寫：角色是獨立審查者、只讀本機、驗收情境、diff 檔與測試輸出檔的路徑，以及結果的格式。Codex 看不到先前的對話，複查時附上次缺漏與這次修正；diff 由 Claude Code 先存到暫存資料夾。
+- 唯讀的 Codex 不能連 GitHub，也多半跑不了測試。由 Claude Code 跑完，把指令與完整輸出存檔給 Codex 對照，不為此放寬權限。
+- 結果由 Claude Code 原文貼到母單或 PR，註明代貼與審查的 `<commit>`（僅本機的用 SHA-256），再拿掉 `review:requested`。
+- 最多等 30 分鐘。失敗或沒有結果時保留標籤，告訴專案負責人一次，不當成通過；訊息是 usage limit 就照額度用完處理。
 
 ## 同步 `main`
 
