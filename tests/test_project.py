@@ -130,7 +130,7 @@ class T(unittest.TestCase):
         sec, skill = s / "skill/dual-agent-workflow/assets/AGENTS.section.md", s / "skill/dual-agent-workflow/SKILL.md"
         now = sec.read_text(encoding="utf-8"), skill.read_text(encoding="utf-8")
         g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=s, env=self.env, check=True, capture_output=True)
-        sec.write_text(now[0].replace("### 核心規則", "### 核心規則\n0. 舊規則"), encoding="utf-8")
+        sec.write_text(now[0].replace("\n### 專案例外", "\n### 核心規則\n0. 舊規則\n\n### 專案例外"), encoding="utf-8")  # 5.1.0 以前的完整格式
         skill.write_text(now[1].replace(VERSION, "1.0.0"), encoding="utf-8")
         g("init", "-q"); g("add", "-A"); g("commit", "-qm", "old")
         script = s / "skill/dual-agent-workflow/scripts/project.py"
@@ -155,6 +155,55 @@ class T(unittest.TestCase):
         self.assertTrue(a.startswith("開頭\n") and a.endswith("結尾\n"))
         self.assertIn("[完成] AGENTS.md", self.go("check", script=script, code=3))
 
+    def test_only_version_differs(self):
+        self.go("init", "--apply")
+        old = self.text("AGENTS.md").replace(f"begin v{VERSION} ", "begin v5.0.9 ").replace("專案例外\n- 無", "專案例外\n- 要先跑測試")
+        self.put("AGENTS.md", old)
+        self.assertIn("[完成] AGENTS.md", self.go("init", "--apply"))
+        self.assertEqual(self.text("AGENTS.md"), old)
+        self.put("AGENTS.md", old.replace("- 技術文件：README.md\n", ""))
+        self.go("init", "--apply")
+        self.assertIn("- 技術文件：README.md", self.text("AGENTS.md"))
+        self.assertIn("- 要先跑測試", self.text("AGENTS.md"))
+        self.put("AGENTS.md", old.replace("這裡不重寫", "我們自己改的"))
+        self.assertIn("[衝突] AGENTS.md", self.go("init", "--apply", code=1))
+
+    def test_own_headings_in_block_are_kept(self):
+        script = self.old_skill()
+        old = self.text("AGENTS.md")
+        own = "### 我們的測試\n- 要先跑測試\n"
+        self.put("AGENTS.md", old.replace("\n### 核心規則", "\n" + own + "\n### 核心規則"))  # 舊格式，加在設定後面
+        self.go("init", "--apply", script=script)
+        self.assertIn(own, self.text("AGENTS.md"))
+        self.assertNotIn("0. 舊規則", self.text("AGENTS.md"))
+        thin = self.text("AGENTS.md")
+        self.go("init", "--apply", "--replace-block", script=script)  # 精簡格式
+        self.assertEqual(self.text("AGENTS.md"), thin)
+
+    def test_own_text_is_never_lost(self):
+        """在區塊的每一行後面插入自己的內容，不管哪種標題，更新後都要還在。"""
+        script = self.old_skill()
+        old = self.text("AGENTS.md")
+        self.go("init", "--apply", script=script)
+        for block in (old, self.text("AGENTS.md")):
+            lines = block.rstrip("\n").split("\n")
+            for i in range(len(lines) + 1):
+                for title in ("", "### 核心規則\n", "  ### 自訂\n", "自訂\n---\n"):
+                    self.put("AGENTS.md", "\n".join(lines[:i] + [title + "- 自己的內容"] + lines[i:]) + "\n")
+                    p = subprocess.run([sys.executable, str(script), "init", "--apply", "--replace-block", "--no-github"], cwd=self.r, env=self.env, capture_output=True, text=True)
+                    self.assertNotIn("Traceback", p.stderr)
+                    self.assertIn("- 自己的內容", self.text("AGENTS.md"), (i, title))
+
+    def test_old_claude_template_is_updated(self):
+        script = self.old_skill()
+        claude, assets = self.text("CLAUDE.md"), script.parents[1] / "assets/CLAUDE.md"
+        assets.write_text("@AGENTS.md\n新範本\n", encoding="utf-8")
+        self.go("init", "--apply", script=script)
+        self.assertEqual(self.text("CLAUDE.md"), "@AGENTS.md\n新範本\n")
+        self.put("CLAUDE.md", claude + "自己加的\n")
+        self.go("init", "--apply", script=script)
+        self.assertEqual(self.text("CLAUDE.md"), claude + "自己加的\n")
+
     def test_edited_block_is_a_conflict(self):
         script = self.old_skill()
         self.put("AGENTS.md", self.text("AGENTS.md").replace("0. 舊規則", "0. 我們自己改的"))
@@ -162,12 +211,16 @@ class T(unittest.TestCase):
         self.assertIn("[衝突] AGENTS.md", self.go("init", "--apply", script=script, code=1))
         self.assertEqual(before, self.text("AGENTS.md"))
         self.go("init", "--apply", "--replace-block", script=script)
-        self.assertNotIn("我們自己改的", self.text("AGENTS.md"))
+        a = self.text("AGENTS.md")
+        self.assertNotIn("核心規則", a)
+        self.assertIn("### 專案例外\n0. 我們自己改的\n<!--", a)
+        self.assertIn("[完成] AGENTS.md", self.go("check", script=script, code=3))
 
     def test_broken_or_newer_block(self):
         self.go("init", "--apply")
         good = self.text("AGENTS.md")
-        for bad in (good + good, good.replace("<!-- dual-agent-workflow:end -->", ""), good.replace(f"begin v{VERSION}", "begin v99.0.0")):
+        for bad in (good + good, good.replace("<!-- dual-agent-workflow:end -->", ""), good.replace(f"begin v{VERSION}", "begin v99.0.0"),
+                    good.replace("### 專案例外\n- 無", "### 專案例外 \n- 要先跑測試")):
             self.put("AGENTS.md", bad)
             self.go("init", "--apply", "--replace-block", code=1)
             self.assertEqual(self.text("AGENTS.md"), bad)

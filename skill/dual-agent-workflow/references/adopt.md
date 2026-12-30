@@ -1,5 +1,7 @@
 # 導入專案
 
+專案只放「請讀 skill」、專案設定和例外；分工與流程只寫在 skill，不在專案重寫。
+
 原則：**只附加、先預覽、專案負責人同意才寫。** 不覆蓋或刪改既有的 `AGENTS.md`、`CLAUDE.md`、`TASKS.md`、`SPEC.md` 或安全規範。
 
 ## 1. 先確認的設定
@@ -28,14 +30,14 @@ python3 <skill 目錄>/scripts/project.py check           # 唯讀檢查
 | 項目 | 不存在時 | 已存在時 |
 |---|---|---|
 | `AGENTS.md` 協作區塊 | 附加在檔尾，沒有檔案就新建 | 舊版原文就更新，保留專案設定與例外；共用規則被改過就列為衝突 |
-| `CLAUDE.md` | 新建（`assets/CLAUDE.md`） | 只在第一行加 `@AGENTS.md`；已引用就不動，重複引用列為衝突 |
+| `CLAUDE.md` | 新建（`assets/CLAUDE.md`） | 舊版原文就更新；否則只在第一行加 `@AGENTS.md`，已引用就不動，重複引用列為衝突 |
 | `.github/ISSUE_TEMPLATE/task.md`、`.github/pull_request_template.md` | 從 `templates/` 複製 | 舊版原文就更新；專案自己的範本保留不動，列出少了哪些段落 |
 | 5 個標籤 | 建立 | 不動 |
 
 - 結果分為：完成、要補、衝突、無法查驗、提醒。有衝突的項目不寫入，其他照常套用。
 - 結束碼：0 完成；1 有缺漏或衝突；2 無法執行；3 有項目無法查驗。
 - 沒有網路或 GitHub 權限時仍會處理本機檔案，恢復後重跑就會補齊標籤。
-- 共用規則被改過時，先把要保留的內容移到「專案例外」，再加 `--replace-block`。
+- 共用規則被改過時，加 `--replace-block` 更新；專案自己加或改的文字會移到「專案例外」，套用前確認還需要哪些。
 - 不會 commit、推送、改權限或全域設定。
 
 **怎麼退回：** 有 commit 過的檔案用 `git restore <檔案>`；套用前還有未提交修改的，從腳本印出的備份位置拿回。新建的檔案直接刪除。標籤到 GitHub 刪。
@@ -51,4 +53,4 @@ python3 <skill 目錄>/scripts/project.py check           # 唯讀檢查
 
 ## 4. 更新專案區塊
 
-區塊在 `<!-- dual-agent-workflow:begin v<版號> -->` 與 `<!-- dual-agent-workflow:end -->` 之間；早期寫的 `v1` 視為舊版。skill 升版後再執行一次第 2 節的 `init`，看過預覽再套用。
+區塊在 `<!-- dual-agent-workflow:begin v<版號> -->` 與 `<!-- dual-agent-workflow:end -->` 之間；早期寫的 `v1` 視為舊版。版號低於 5.1.0 的區塊寫著完整流程，會蓋過 skill 的新規則，要執行一次第 2 節的 `init` 換成精簡版，看過預覽再套用。5.1.0 以後，流程改變只要更新 skill；只有 `CHANGELOG.md` 寫明專案要做的事時才需要再執行。

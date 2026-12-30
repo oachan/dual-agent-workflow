@@ -74,8 +74,8 @@ def history(rel):
 
 
 def split_block(text):
-    """回傳（共用規則, 專案設定, 專案例外）；結構不符時回傳 None。"""
-    m = re.fullmatch(r"(.*?" + SETTINGS + r"\n)(.*?)(\n### .*?" + EXCEPTIONS + r"\n)(.*?)(\n?<!-- dual-agent-workflow:end -->)", text, re.S)
+    """回傳（共用規則, 專案設定, 專案例外）；結構不符時回傳 None。5.1.0 以前，設定和例外之間還有完整流程；專案在設定裡自己加的標題算專案設定。"""
+    m = re.fullmatch(r"(.*?" + SETTINGS + r"\n)(.*?)(\n(?:### (?:預設分工|核心規則)\n.*?\n)?" + EXCEPTIONS + r"\n)(.*?)(\n?<!-- dual-agent-workflow:end -->)", text, re.S)
     if not m or text.count(SETTINGS) != 1 or text.count(EXCEPTIONS) != 1:
         return None
     shared = re.sub(r"(begin v)\S+", r"\1", m[1]) + m[3] + m[5].lstrip("\n")
@@ -205,14 +205,23 @@ class Project:
             want = head + EXCEPTIONS + "\n" + (mine[2] or new[2]) + "\n<!-- dual-agent-workflow:end -->"
         if "GitHub repo：待補" in want:
             self.add(NOTE, rel, "GitHub repo 還是「待補」，設定 remote 或加 --repo 後重跑")
-        if now == want:
+        if now == want or mine and mine[0] == new[0] and mine[1] == settings.strip("\n"):  # 流程只寫在 skill，版號不同不必更新
             return self.add(OK, rel, f"協作區塊 v{had}")
         known = [split_block(t.strip("\n")) for t in [(SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8")] + history("assets/AGENTS.section.md")]
         if not mine or mine[0] not in [k[0] for k in known if k]:
+            if not mine:
+                self.show(rel, now, want)
+                return self.add(CONFLICT, rel, f"區塊 v{had} 的結構看不懂，分不出專案設定與例外，沒有覆蓋；請人工整理")
             if not self.a.replace_block:
                 self.show(rel, now, want)
-                return self.add(CONFLICT, rel, f"區塊 v{had} 的共用規則被改過，或不是已知版本，沒有覆蓋。要保留的內容請移到「專案例外」，再加 --replace-block")
-        if had == self.version and mine and mine[0] == new[0]:
+                return self.add(CONFLICT, rel, f"區塊 v{had} 的共用規則被改過，或不是已知版本，沒有覆蓋。加 --replace-block 會更新，並把專案自己加或改的文字移到「專案例外」")
+            shared = {l for k in known if k for l in k[0].splitlines()}
+            own = [l for l in mine[0].splitlines() if l.strip() and l not in shared]
+            if own:
+                head, tail = want.rsplit(EXCEPTIONS + "\n", 1)
+                want = head + EXCEPTIONS + "\n" + "\n".join(own + ([] if mine[2] in ("", "- 無") else [mine[2]])) + "\n<!-- dual-agent-workflow:end -->"
+                self.add(NOTE, rel, f"專案自己加或改的 {len(own)} 行會移到「專案例外」，請確認還需要哪些")
+        if mine and mine[0] == new[0]:
             return self.write(rel, old, text.replace(now, want, 1), "補上協作區塊的專案設定")
         self.write(rel, old, text.replace(now, want, 1), f"區塊 v{had} 更新為 v{self.version}，保留專案設定與例外")
 
@@ -225,7 +234,10 @@ class Project:
             return
         if old is None:
             return self.write(rel, None, (SKILL / "assets/CLAUDE.md").read_text(encoding="utf-8"), "新建，引用 AGENTS.md")
-        lines = references(old.replace("\r\n", "\n"))
+        text, new = old.replace("\r\n", "\n"), (SKILL / "assets/CLAUDE.md").read_text(encoding="utf-8")
+        if text != new and text in history("assets/CLAUDE.md"):
+            return self.write(rel, old, new, "是舊版範本原文，更新為目前版本")
+        lines = references(text)
         if len(lines) > 1:
             return self.add(CONFLICT, rel, f"重複引用 AGENTS.md（第 {'、'.join(map(str, lines))} 行），沒有修改；請人工留下一個")
         if lines:
@@ -418,7 +430,7 @@ def main():
     p.add_argument("--dir", default=".", help="要設定的 repo，預設是目前目錄")
     p.add_argument("--repo", help="GitHub repo，寫成 owner/name；預設從 remote 判斷")
     p.add_argument("--no-github", action="store_true", help="不連 GitHub，只處理本機檔案")
-    p.add_argument("--replace-block", action="store_true", help="區塊的共用規則被改過時仍替換；專案設定與例外照樣保留")
+    p.add_argument("--replace-block", action="store_true", help="區塊的共用規則被改過時仍更新；專案自己的文字移到「專案例外」")
     g = p.add_argument_group("新建協作區塊時的專案設定")
     g.add_argument("--owner", default="repo 擁有者", help="專案負責人的稱呼或角色")
     g.add_argument("--plan", default="無", help="長期規劃文件的連結")
