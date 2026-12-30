@@ -4,41 +4,24 @@
 
 這不是 multi-agent orchestration 平台：不鎖任務、不自動仲裁，由專案負責人派工並做最終決定。原則是**先建立協作協定，再依實際遇到的問題補機制**。
 
-```
-母單 Issue：提案 → 討論 → 決議 → 開發 → 驗收（Codex 管理）
-   └─ 子單／勾選清單：Claude Code 自行處理
-GitHub PR：進 main 的成果、測試證據與驗收結論，由專案負責人合併
-              ▲
-Shared Skill：怎麼交接、怎麼驗收、何時找專案負責人
-   Claude Code ─┘ └─ Codex          ChatGPT：規劃與起草（GitHub 只能讀）
-```
-
 版號寫在 `SKILL.md` 標題下，每版的差異見 `CHANGELOG.md`。
 
-## 流程與分工
+## 流程
 
-1. **開工前：** Codex 開母單，寫目標、範圍與驗收情境；Claude Code 補實作計畫；專案負責人一次審完。
-2. **開發中：** Claude Code 自行管理子單、分支、小 PR、測試與檢查，不找 Codex。
-3. **全部完成後：** Codex 對照母單驗收一次；沒通過時，補件後只複查缺漏的部分。
-4. **驗收通過後：** 專案負責人審查並合併進 `main` 的 PR，合併就是發布。
+| 大小 | 開工前 | 專案負責人審 |
+|---|---|---|
+| 小改動 | 不開母單，跟 Claude Code 說就開工 | 最後的 PR |
+| 一般（預設） | Codex 開一頁以內的母單 | 母單、最後的 PR |
+| 高風險或難以回頭 | Claude Code 在母單補 10 行以內的計畫 | 母單連同計畫、最後的 PR |
 
-給使用者閱讀的文件由 Codex 負責，架構與開發文件由 Claude Code 負責。小事由兩個 agent 依情況調整；專案負責人可明確改派，重大取捨由專案負責人決定。
-
-## 核心規則
-
-- 需求從提案到驗收都在同一張母單 Issue，不另開設計單，也不需要其他平台。
-- 每張母單從 `main` 開一條分支，各自送一個進 `main` 的 PR。
-- 重要的改動由沒有參與實作的 Claude 對話檢查。
-- Codex 額度用完時，由另一個 Claude 對話先審，PR 標明「Codex 未審」，專案負責人決定合併或等待。
-- 脈絡用連結，不貼全文；交接 10 行以內。只在需要專案負責人動作時通知。
-- agent 不合併也不推 `main`、不從其他分支發布、不自行移除 `needs:owner`。現行版不用 branch protection，這些都是規則約束。
+有母單的，全部完成後由 Codex 驗收一次。`main` 只由專案負責人合併，合併就是發布。完整規則見 `skill/dual-agent-workflow/SKILL.md`。
 
 ## 目錄
 
 ```
 skill/dual-agent-workflow/        ← 兩邊共用的 skill（symlink 的目標）
-  SKILL.md                        ← 一頁版規則
-  references/protocol.md          ← 完整規則
+  SKILL.md                        ← 規則
+  references/protocol.md          ← 格式與指令
   references/adopt.md             ← 導入既有專案
   references/extensions.md        ← 什麼問題出現時加回什麼機制
   references/local-only.md        ← 只留在本機的工作怎麼做
