@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：5.1.0
+版本：5.2.0
 
 目標：減少人工轉述、重複解釋與 token 消耗。不鎖任務、不自動仲裁，由專案負責人做最終決定。本頁是摘要；完整規則以 `references/protocol.md` 為準，做到對應步驟時再讀該節。
 
@@ -40,19 +40,21 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 ## 開發與檢查（Claude Code）
 
 - 每張母單從 `main` 開一條 `feature/<母單編號>-<簡述>`，中間要不要開 PR 自己決定、自己合併。
+- 修錯時，先寫一個會失敗的測試，再修到通過。
+- 每個驗收情境標「已驗證」「部分驗證」或「未驗證」，附證據或原因（定義見 `references/protocol.md` 第 5 節）。
 - 都要測試並讀過完整 diff。**重要的改動交給沒有參與實作的 Claude 對話檢查，** 不由寫的那個自己審。
 - 會合併進 `main` 的 PR 用 `templates/pr.md`。標題前加 `[<agent>]`，對母單寫 `Refs`，`Closes` 只用在子單或沒有母單的技術工作。
 
 ## 驗收
 
-- **請審（一次）：** 同步 `main`、測試通過後，Claude Code 在母單留言「待審」，寫明版本、改了什麼、逐項對照驗收情境、測試結果與要優先看的地方，加 `review:requested`，並用 `codex queue` 通知一次。格式見 `references/protocol.md` 第 3 節。
+- **請審（一次）：** 同步 `main`、測試通過後，Claude Code 在母單留言「待審」，寫明版本、改了什麼、每個驗收情境的驗證狀態、測試結果與要優先看的地方，加 `review:requested`，並用 `codex queue` 通知一次。格式見 `references/protocol.md` 第 3 節。
 - **Codex：** 依留言的重點檢查，主動找反例，把結果寫在母單並拿掉標籤。有缺就一次列完，之後只複查缺漏。第三次仍不通過就加 `needs:owner`。
 - **Codex 額度用完：** 母單由 Claude Code 代寫；驗收由另一個 Claude 對話先審，PR 標明「Codex 未審」，由專案負責人決定合併或等待。
 - **關閉：** 專案負責人合併、列出的步驟也做完後，由 Claude Code 核對版本並關閉母單。
 
 ## 進 `main`
 
-PR 用白話寫成果、驗收結論、沒驗證的部分、風險與最壞情況、怎麼退回，以及合併後的每個步驟。等待合併時不加新工作。合併後只做列出的步驟，沒列出的另外問；做完在 PR 記下結果。見 `references/protocol.md` 第 8 節。
+PR 用白話寫成果、驗收結論、每個驗收情境的驗證狀態、風險與最壞情況、怎麼退回，以及合併後的每個步驟。等待合併時不加新工作。合併後只做列出的步驟，沒列出的另外問；做完在 PR 記下結果。見 `references/protocol.md` 第 8 節。
 
 ## 只留在本機的工作
 
