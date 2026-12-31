@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：5.3.0
+版本：5.4.0
 
 流程越輕越好：只寫對方需要知道的，不重複程式碼、文件或 PR 已有的內容。格式與指令在 `references/protocol.md`，做到時才讀那一節。
 

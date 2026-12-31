@@ -38,11 +38,19 @@ Codex 的結果：「驗收通過｜codex｜版本 `<commit>`」、「有條件�
 每次另開一個用完就消失的對話，**不接進專案負責人正在用的 Codex 對話**，否則會占住它，讓專案負責人無法使用。
 
 ```sh
-codex exec --ephemeral -s read-only -C <repo 資料夾> -o <暫存的結果檔> "<請審內容>" </dev/null
+codex exec --ephemeral -s read-only -m <模型> -c model_reasoning_effort=<強度> -C <repo 資料夾> -o <暫存的結果檔> "<請審內容>" </dev/null
 ```
 
-- 請審內容寫：角色是獨立審查者、只讀本機、驗收情境、diff 檔與測試輸出檔的路徑，以及結果的格式。Codex 看不到先前的對話，複查時附上次缺漏與這次修正；diff 由 Claude Code 先存到暫存資料夾。
-- 唯讀的 Codex 不能連 GitHub，也多半跑不了測試。由 Claude Code 跑完，把指令與完整輸出存檔給 Codex 對照，不為此放寬權限。
+- 依工作選等級，只在每次呼叫時指定，不改 Codex 設定檔。下表是預設值，模型更新時改這裡；專案可以在「專案例外」另訂。
+
+| 工作 | 模型 | 強度 |
+|---|---|---|
+| 小範圍複查、文件 | `gpt-6.2-sol` | `low`，較複雜用 `medium` |
+| 首次驗收，或牽涉個資、權限（複查也算） | `gpt-6.3-astra` | `medium` |
+
+- 請審內容寫：角色是獨立審查者、只讀本機、驗收情境、diff 檔與測試輸出檔的路徑，以及結果的格式。Codex 看不到先前的對話，diff 由 Claude Code 先存到暫存資料夾。
+- 複查只給上次的結論與缺漏、這次的差異和測試摘要；完整紀錄只附路徑，需要時才查。不附全部留言。
+- 唯讀的 Codex 不能連 GitHub，也多半跑不了測試。由 Claude Code 跑完，把指令、結果摘要和完整輸出的檔案路徑給 Codex，不為此放寬權限。
 - 結果由 Claude Code 原文貼到母單或 PR，註明代貼與審查的 `<commit>`（僅本機的用 SHA-256），再拿掉 `review:requested`。
 - 最多等 30 分鐘。失敗或沒有結果時保留標籤，告訴專案負責人一次，不當成通過；訊息是 usage limit 就照額度用完處理。
 
