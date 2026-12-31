@@ -68,7 +68,7 @@ PR #1 審查時 Codex 實測：在 worktree 裡 `git commit` 會因無法建立 
 cd <安裝目錄>
 git status --short                            # 要是空的；有未提交的修改就先停，問專案負責人
 git fetch --tags origin
-git switch --detach v<新版號>                  # 退版時換成前一個版號
+git switch --detach v<新版號>                  # 退版要先還原 main，見 versioning.md
 git describe --tags --always --dirty          # 確認目前版本
 ```
 
