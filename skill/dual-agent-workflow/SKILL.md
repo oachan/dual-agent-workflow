@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：5.4.0
+版本：5.5.0
 
 流程越輕越好：只寫對方需要知道的，不重複程式碼、文件或 PR 已有的內容。格式與指令在 `references/protocol.md`，做到時才讀那一節。
 
@@ -43,7 +43,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 3. 高風險的改動，再請沒有參與實作的 Claude 對話檢查。
 4. 有母單的，全部完成後請 Codex 驗收一次：同步 `main`，在母單留言「待審」，加 `review:requested`，另開一個獨立的 Codex 對話審查。
 5. Codex 主動找反例，一次列完缺漏；補件後只複查缺漏。關鍵情境無法驗證、其他都符合時，寫「有條件通過」。第三次仍不通過就加 `needs:owner`。
-6. **Codex 額度用完：** 母單由 Claude Code 代寫；驗收改由沒有參與實作的 Claude 對話，PR 最上面標明「Codex 未審」，由專案負責人決定合併或等待。高風險的建議等 Codex。
+6. **Codex 額度用完，或叫不到（例如在雲端）：** 母單由 Claude Code 代寫；驗收改由沒有參與實作的 Claude 對話，PR 最上面標明「Codex 未審」，由專案負責人決定合併或等待。高風險的建議等 Codex。
 
 ## 進 `main`
 
