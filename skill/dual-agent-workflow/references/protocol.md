@@ -52,7 +52,7 @@ codex exec --ephemeral -s read-only -m <模型> -c model_reasoning_effort=<強�
 - 複查只給上次的結論與缺漏、這次的差異和測試摘要；完整紀錄只附路徑，需要時才查。不附全部留言。
 - 唯讀的 Codex 不能連 GitHub，也多半跑不了測試。由 Claude Code 跑完，把指令、結果摘要和完整輸出的檔案路徑給 Codex，不為此放寬權限。
 - 結果由 Claude Code 原文貼到母單或 PR，註明代貼與審查的 `<commit>`（僅本機的用 SHA-256），再拿掉 `review:requested`。
-- 最多等 30 分鐘。失敗或沒有結果時保留標籤，告訴專案負責人一次，不當成通過；訊息是 usage limit 就照額度用完處理。
+- 最多等 30 分鐘。失敗或沒有結果時保留標籤，告訴專案負責人一次，不當成通過；訊息是 usage limit，或環境裡叫不到 Codex，就照額度用完處理。
 
 ## 同步 `main`
 
