@@ -2,6 +2,13 @@
 
 版號規則見 `skill/dual-agent-workflow/references/versioning.md`。最新的在最上面。
 
+## 5.8.0
+
+- 新增選用的通知工具：Codex 更新母單後，直接通知同一台電腦上的 Claude Code，不用專案負責人轉達。只能送「請看某專案的母單 #N」，不算核准。
+- Claude Code 開工時登記由哪個對話收通知。沒裝工具的照舊。
+
+**專案要做的事：** 已固定版本的專案，升級後才有這些規則。要用通知工具的，照 `INSTALL.md` 第 5 節安裝一次。
+
 ## 5.7.0
 
 - 每個專案固定自己的 skill 版本，取代 5.5.0「一律讀公開 `main`」。規則檔放在專案的 `.dual-agent-workflow/`，離線和雲端都能讀；skill 更新不會影響已固定的專案。
