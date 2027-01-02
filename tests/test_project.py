@@ -1,11 +1,36 @@
 """python3 -m unittest discover tests ；只用暫存 repo 和假的 gh，不連網路。"""
-import os, re, shutil, stat, subprocess, sys, tempfile, unittest
+import hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SKILL = REPO / "skill/dual-agent-workflow"
-SCRIPT = SKILL / "scripts/project.py"
 VERSION = re.search(r"^版本：(\S+)", (SKILL / "SKILL.md").read_text(encoding="utf-8"), re.M)[1]
+SNAP = ".dual-agent-workflow"
+GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+
+
+def skill_repo(where):
+    """一份 skill repo：v1.1.0 用 5.5.0 的協作區塊，多一個 references/old.md；接著是目前版本。"""
+    s = where / "skillrepo"
+    k = s / "skill/dual-agent-workflow"
+    shutil.copytree(SKILL, k, ignore=shutil.ignore_patterns("__pycache__"))
+    g = lambda *a: subprocess.run([*GIT, *a], cwd=s, check=True, capture_output=True, env=dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1"))
+    now = {p: (k / p).read_text(encoding="utf-8") for p in ("SKILL.md", "assets/AGENTS.section.md", "templates/pr.md")}
+    (k / "SKILL.md").write_text(now["SKILL.md"].replace(VERSION, "1.1.0"), encoding="utf-8")
+    (k / "assets/AGENTS.section.md").write_text((REPO / "tests/data/AGENTS.section.5.5.0.md").read_text(encoding="utf-8"), encoding="utf-8")
+    (k / "templates/pr.md").write_text("舊範本\n", encoding="utf-8")
+    (k / "references/old.md").write_text("舊規則\n", encoding="utf-8")
+    g("init", "-q"); g("remote", "add", "origin", "https://x:SECRET@github.com/o/skill.git"); g("add", "-A"); g("commit", "-qm", "1.1.0"); g("tag", "v1.1.0")
+    for p, text in now.items():
+        (k / p).write_text(text, encoding="utf-8")
+    (k / "references/old.md").unlink()
+    g("add", "-A"); g("commit", "-qm", VERSION); g("tag", "-a", f"v{VERSION}", "-m", "x")
+    return k / "scripts/project.py"
+
+
+SHARED = Path(tempfile.mkdtemp()).resolve()
+unittest.addModuleCleanup(shutil.rmtree, SHARED, True)
+SCRIPT = skill_repo(SHARED)
 GH = """#!/bin/sh
 [ -f "$FAKE/offline" ] && { echo "error connecting to api.github.com" >&2; exit 1; }
 case "$1 $2" in
@@ -132,12 +157,12 @@ class T(unittest.TestCase):
         g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=s, env=self.env, check=True, capture_output=True)
         sec.write_text(now[0].replace("\n### 專案例外", "\n### 核心規則\n0. 舊規則\n\n### 專案例外"), encoding="utf-8")  # 5.1.0 以前的完整格式
         skill.write_text(now[1].replace(VERSION, "1.0.0"), encoding="utf-8")
-        g("init", "-q"); g("add", "-A"); g("commit", "-qm", "old")
+        g("init", "-q"); g("add", "-A"); g("commit", "-qm", "old"); g("tag", "v1.0.0")
         script = s / "skill/dual-agent-workflow/scripts/project.py"
         self.go("init", "--apply", script=script)
         sec.write_text(now[0], encoding="utf-8")
         skill.write_text(now[1], encoding="utf-8")
-        g("add", "-A"); g("commit", "-qm", "new")
+        g("add", "-A"); g("commit", "-qm", "new"); g("tag", f"v{VERSION}")
         return script
 
     def test_upgrade_keeps_settings_and_exceptions(self):
@@ -146,8 +171,10 @@ class T(unittest.TestCase):
         self.assertIn("0. 舊規則", a)
         a = a.replace("專案負責人：repo 擁有者", "專案負責人：小明").replace("### 專案例外\n- 無", "### 專案例外\n- 要先跑測試")
         self.put("AGENTS.md", "開頭\n" + a + "結尾\n")
-        self.assertIn("v1.0.0 更新為", self.go("check", script=script, code=1))
-        self.go("init", "--apply", script=script)
+        before = self.tree()
+        self.go("init", "--apply", script=script)  # 沒有要求升級就不換規則
+        self.assertEqual(before, self.tree())
+        self.go("init", "--apply", "--upgrade", VERSION, script=script)
         a = self.text("AGENTS.md")
         self.assertNotIn("0. 舊規則", a)
         for s in ("專案負責人：小明", "### 專案例外\n- 要先跑測試\n<!--", f"begin v{VERSION} "):
@@ -173,7 +200,7 @@ class T(unittest.TestCase):
         old = self.text("AGENTS.md")
         own = "### 我們的測試\n- 要先跑測試\n"
         self.put("AGENTS.md", old.replace("\n### 核心規則", "\n" + own + "\n### 核心規則"))  # 舊格式，加在設定後面
-        self.go("init", "--apply", script=script)
+        self.go("init", "--apply", "--upgrade", VERSION, script=script)
         self.assertIn(own, self.text("AGENTS.md"))
         self.assertNotIn("0. 舊規則", self.text("AGENTS.md"))
         thin = self.text("AGENTS.md")
@@ -184,7 +211,7 @@ class T(unittest.TestCase):
         """在區塊的每一行後面插入自己的內容，不管哪種標題，更新後都要還在。"""
         script = self.old_skill()
         old = self.text("AGENTS.md")
-        self.go("init", "--apply", script=script)
+        self.go("init", "--apply", "--upgrade", VERSION, script=script)
         for block in (old, self.text("AGENTS.md")):
             lines = block.rstrip("\n").split("\n")
             for i in range(len(lines) + 1):
@@ -198,7 +225,9 @@ class T(unittest.TestCase):
         script = self.old_skill()
         claude, assets = self.text("CLAUDE.md"), script.parents[1] / "assets/CLAUDE.md"
         assets.write_text("@AGENTS.md\n新範本\n", encoding="utf-8")
-        self.go("init", "--apply", script=script)
+        for a in (("commit", "-qam", "template"), ("tag", "-f", f"v{VERSION}")):
+            subprocess.run([*GIT, *a], cwd=assets.parent, env=self.env, check=True, capture_output=True)
+        self.go("init", "--apply", "--upgrade", VERSION, script=script)
         self.assertEqual(self.text("CLAUDE.md"), "@AGENTS.md\n新範本\n")
         self.put("CLAUDE.md", claude + "自己加的\n")
         self.go("init", "--apply", script=script)
@@ -274,7 +303,7 @@ class T(unittest.TestCase):
         for n in names:
             self.put(n, f"我的檔案 {n}")
         self.put("AGENTS.md", "原本\n")
-        listing = lambda: sorted(str(p.relative_to(self.r)) for p in self.r.rglob("*") if ".git" not in p.relative_to(self.r).parts)
+        listing = lambda: sorted(str(p.relative_to(self.r)) for p in self.r.rglob("*") if not {".git", SNAP} & set(p.relative_to(self.r).parts))
         intact = lambda: [self.assertEqual(self.text(n), f"我的檔案 {n}") for n in names]
         before = listing()
         if os.geteuid():
@@ -334,12 +363,11 @@ class T(unittest.TestCase):
 
     def test_wrong_place(self):
         self.go("init", cwd=self.t, code=2)
-        self.go("init", cwd=REPO, code=2)
+        self.go("init", cwd=SCRIPT.parent, code=2)
         self.go("check", "--apply", code=2)
 
     def test_check_reports_different_versions(self):
         self.install()
-        self.go("init", "--apply")
         other = self.t / ".agents/skills/dual-agent-workflow"
         other.unlink()
         other.mkdir()

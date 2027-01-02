@@ -7,11 +7,12 @@
 | `SKILL.md` 標題下的「版本：X.Y.Z」 | 唯一來源，兩邊載入時都會讀到 |
 | Git tag `vX.Y.Z` | 對應確切的 commit，可以比對差異或退回 |
 | repo 根目錄的 `CHANGELOG.md` | 每版改了什麼、專案要不要跟著改 |
-| 專案 `AGENTS.md` 的 `dual-agent-workflow:begin vX.Y.Z` | 該專案導入的是哪一版 |
+| 專案 `AGENTS.md` 的 `dual-agent-workflow:begin vX.Y.Z` | 區塊的文字來自哪一版 |
+| 專案 `.dual-agent-workflow/lock.json` | 該專案固定用哪一版、來源 commit 與檔案雜湊 |
 
 不寫進 `SKILL.md` 的 frontmatter；那裡只放 `name` 與 `description`。其他文件要指目前的規則時寫「現行版」，不寫號碼。
 
-PR 裡直接寫合併後的正式版號，合併後不必再開 PR 改版號。合併進 `main`，能上網的專案就會讀到；tag 用來比對、安裝與退版。
+PR 裡直接寫合併後的正式版號，合併後不必再開 PR 改版號。合併進 `main` 不會影響已固定版本的專案，各專案升級時才換。
 
 ## 何時升版
 
@@ -37,5 +38,5 @@ git -C <安裝目錄> describe --tags --always --dirty
 
 1. 安裝目錄切到新的 tag，再用上面的指令確認。步驟見 repo 的 `INSTALL.md` 第 7 節。
 2. Claude Code 和 Codex 都開新的對話，避免繼續用已載入的舊內容。
-3. 專案區塊的版號低於 5.1.0，或 `CHANGELOG.md` 寫明專案要更新時，先告訴專案負責人；專案負責人同意後才用 `scripts/project.py init --apply` 更新區塊（見 `adopt.md`），agent 不自行更新。
-4. 新版有問題時，開 PR 還原 `main`，由專案負責人合併，專案才會讀回舊規則。只切換安裝目錄，只影響不能上網時讀的本機版本。
+3. 專案固定的版本不會跟著變。要升級時，專案負責人同意後才執行 `scripts/project.py init --upgrade <版本>`（見 `adopt.md`），agent 不自行更新。
+4. 新版有問題時，還原該專案的升級 PR，就回到原本的版本。還沒有快照的專案讀的是安裝目錄或公開 `main`（見它的 `AGENTS.md`），要分別切回舊 tag 或還原 `main`。

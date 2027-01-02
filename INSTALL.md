@@ -35,7 +35,7 @@ python3 $P init --apply    # 專案負責人看過預覽並同意後才執行
 python3 $P check           # 唯讀檢查
 ```
 
-它會補上 `AGENTS.md` 協作區塊、`CLAUDE.md` 引用、issue／PR 範本與 5 個標籤，不會 commit 或推送。細節見 `skill/dual-agent-workflow/references/adopt.md`。
+它會建立固定版本的 skill 快照 `.dual-agent-workflow/`，並補上 `AGENTS.md` 協作區塊、`CLAUDE.md` 引用、issue／PR 範本與 5 個標籤，不會 commit 或推送。細節見 `skill/dual-agent-workflow/references/adopt.md`。
 
 ## 4. 身分與權限（現行版的取捨）
 
@@ -68,11 +68,11 @@ PR #1 審查時 Codex 實測：在 worktree 裡 `git commit` 會因無法建立 
 cd <安裝目錄>
 git status --short                            # 要是空的；有未提交的修改就先停，問專案負責人
 git fetch --tags origin
-git switch --detach v<新版號>                  # 退版要先還原 main，見 versioning.md
+git switch --detach v<新版號>                  # 只影響還沒有快照的專案
 git describe --tags --always --dirty          # 確認目前版本
 ```
 
-更新後，Claude Code 和 Codex 都開新的對話，才會讀到新內容。版號規則見 `skill/dual-agent-workflow/references/versioning.md`。
+這不會改變各專案固定的版本；專案要升級時執行 `project.py init --upgrade <版本>`。更新後，Claude Code 和 Codex 都開新的對話，才會讀到新內容。版號規則見 `skill/dual-agent-workflow/references/versioning.md`。
 
 ## 移除
 
