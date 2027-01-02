@@ -56,6 +56,28 @@ Claude Code 請 Codex 審查時不需要這項權限：Codex 只讀本機檔案�
 
 PR #1 審查時 Codex 實測：在 worktree 裡 `git commit` 會因無法建立 `index.lock` 失敗，commit 也需要核准在沙箱外執行。
 
+### 選用：讓 Codex 直接通知 Claude Code
+
+兩邊在同一台 macOS 或 Linux 電腦時可以裝，省去專案負責人轉達。工具只能選已登記的專案、填母單編號，送出固定的一句話。
+
+```sh
+mkdir -p -m 700 ~/.dual-agent-workflow
+cp "$SKILL/scripts/notify_claude.py" ~/.dual-agent-workflow/      # 升級 skill 後有改到才要重做
+codex mcp add notify_claude -- "$(command -v python3)" ~/.dual-agent-workflow/notify_claude.py
+```
+
+- 要複製出來用，不要直接指向安裝目錄：MCP 工具在沙箱外執行，程式不能放在 Codex 沙箱寫得到的地方。
+- Codex 預設每次呼叫都會問。要讓這一個工具免核准，由專案負責人決定後在 `~/.codex/config.toml` 加上：
+
+```toml
+[mcp_servers.notify_claude.tools.notify_claude]
+approval_mode = "approve"
+```
+
+- 重新啟動 Codex，再在負責該專案的 Claude Code 對話登記：`python3 ~/.dual-agent-workflow/notify_claude.py register <repo 名稱>`。`list` 可以看登記了哪些。
+- 收件匣的訊息格式沒有正式文件，Claude Code 更新後可能失效；失效時回到由專案負責人轉達。
+- 移除：`codex mcp remove notify_claude`，再刪掉 `~/.dual-agent-workflow`。
+
 ## 6. ChatGPT
 
 依 OpenAI 說明，ChatGPT 的 GitHub app 只能讀 repo、分析與搜尋程式碼；要推程式碼請用 Codex。所以 ChatGPT 在這套協定裡負責規劃與起草 issue／交接內容，由專案負責人貼上，或交給 Codex／Claude 建立。

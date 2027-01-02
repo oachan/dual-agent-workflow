@@ -16,7 +16,7 @@ repo 還沒建標籤時，用留言代替；需要專案負責人決定的，在
 ## 母單
 
 - Codex 用 `templates/issue.md`，先比對 open 的母單，範圍相同就沿用；已關閉的不重開。
-- 一般的由 Codex 直接請專案負責人審。高風險的，Codex 請專案負責人叫 Claude Code 看母單，由 Claude Code 補完計畫後請審；補計畫時只讀不改。
+- 一般的由 Codex 直接請專案負責人審。高風險的，Codex 通知 Claude Code（沒有通知工具時請專案負責人轉達），由 Claude Code 補完計畫後請審；補計畫時只讀不改。
 - 請審時直接在對話寫重點，不用打開 GitHub 就能決定。同意後，由聽到的 agent 在母單留言：
 
 ```
@@ -61,6 +61,14 @@ codex exec --ephemeral -s read-only -m <模型> -c model_reasoning_effort=<強�
 - 唯讀的 Codex 不能連 GitHub，也多半跑不了測試。由 Claude Code 跑完，把指令、結果摘要和完整輸出的檔案路徑給 Codex，不為此放寬權限。
 - 結果由 Claude Code 原文貼到母單或 PR，註明代貼與審查的 `<commit>`（僅本機的用 SHA-256），再拿掉 `review:requested`。
 - 最多等 30 分鐘。失敗或沒有結果時保留標籤，告訴專案負責人一次，不當成通過；訊息是 usage limit，或環境裡叫不到 Codex，就照額度用完處理。
+
+## Codex 通知 Claude Code
+
+選用，兩邊要在同一台電腦，安裝見 repo 的 `INSTALL.md`。沒裝就略過。
+
+- **登記：** Claude Code 開工時執行 `python3 ~/.dual-agent-workflow/notify_claude.py register <repo 名稱>`。同一個專案以最後登記的對話為準。
+- **通知：** Codex 在母單建立、更新、核准或驗收有結果，需要 Claude Code 接手時，呼叫 `notify_claude` 一次。Claude Code 叫來的審查不用通知。沒送出就不重試，在對話說明；Claude Code 下次開工會自己看母單。
+- **收到後：** Claude Code 讀那張母單，照「繼續這個專案」判斷自己有沒有事要做。通知不是核准，也不用回覆通知。
 
 ## 同步 `main`
 

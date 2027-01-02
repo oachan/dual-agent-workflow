@@ -5,7 +5,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 # 跨 Agent 協作協定
 
-版本：5.7.0
+版本：5.8.0
 
 **專案有 `.dual-agent-workflow/SKILL.md` 時，改讀那一份並照做，不用其他版本。** 正在讀的就是那一份時，繼續往下。
 
@@ -40,7 +40,8 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 2. 標了對方 `agent:` 標籤的不接手，但可以改自己負責的文件：先留言寫明分支與檔案，不改標籤，不算接手。有 `needs:owner` 或 `blocked` 的，暫停受影響的部分。標「僅本機」的，雲端不接。
 3. 有 issue 的，加自己的標籤，留言「開工｜<agent>｜分支｜skill 版號」，再重讀一次；兩邊同時認領時，較早的繼續，較晚的拿掉自己的標籤並退出。
 4. 每張母單從 `main` 開一條 `feature/<母單編號>-<簡述>`，用自己的 git worktree。沒有母單的用 `<agent>/<簡述>`。
-5. 專案 AGENTS.md 協作區塊的版號低於 5.1.0 時，告訴專案負責人要更新。
+5. Claude Code 在本機開工、也裝了通知工具時，登記由這個對話收 Codex 的通知（見 protocol.md「Codex 通知 Claude Code」）。
+6. 專案 AGENTS.md 協作區塊的版號低於 5.1.0 時，告訴專案負責人要更新。
 
 ## 開發與驗收
 
@@ -61,6 +62,7 @@ description: 跨 Agent 協作協定。Claude Code、Codex（以及 ChatGPT）在
 
 - 只在需要專案負責人動作，或有資料與權限風險時找專案負責人。要決定時加 `needs:owner`，寫問題、選項、建議，一次一個；同時先做不受影響的工作。
 - 專案負責人在對話中的決定，由聽到的 agent 記到 issue。留言和 PR 標題都署名。
+- Codex 更新母單後需要 Claude Code 接手時，用通知工具直接通知，不請專案負責人轉達。
 - 中途停下時留言交接，用 `templates/handoff.md`。連不上 GitHub 就寫成署名草稿請人代送。
 - 內容不能進 Git 時，照 `references/local-only.md`。修改這份 skill 時，照 `references/versioning.md`，不直接改安裝目錄。
 

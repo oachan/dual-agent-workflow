@@ -27,6 +27,7 @@ skill/dual-agent-workflow/        ← 兩邊共用的 skill（symlink 的目標�
   references/local-only.md        ← 只留在本機的工作怎麼做
   references/versioning.md        ← 版號、升版與退版
   scripts/project.py              ← 預覽、補齊、檢查專案設定
+  scripts/notify_claude.py        ← 選用：Codex 直接通知 Claude Code
   templates/issue.md, pr.md, handoff.md
   assets/AGENTS.section.md, CLAUDE.md
 docs/future/github-app-design.md  ← 將來選配
