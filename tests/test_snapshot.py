@@ -1,5 +1,5 @@
 """專案自己的 skill 快照：建立、固定、升級、衝突、遷移與回退。"""
-import hashlib, importlib.util, json, os, shutil, subprocess, sys, unittest
+import hashlib, importlib.util, io, json, os, shutil, signal, subprocess, sys, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -146,27 +146,73 @@ class Snapshot(base.T):
         script = base.skill_repo(self.t)
         k = script.parents[1]
         g = lambda *a: subprocess.run([*GIT, *a], cwd=k, env=self.env, check=True, capture_output=True)
-        (k / "references/protocol.md").unlink()
-        g("commit", "-qam", "incomplete"); g("tag", "-f", f"v{VERSION}")
-        self.assertIn("不完整", self.go("init", "--apply", script=script, code=1))
-        self.assertFalse((self.r / SNAP).exists())
+        for rel in ("templates/issue.md", "references/protocol.md"):
+            (k / rel).unlink()
+            g("commit", "-qam", "incomplete"); g("tag", "-f", f"v{VERSION}")
+            self.assertIn("不完整", self.go("init", "--apply", script=script, code=1))
+            self.assertFalse((self.r / SNAP).exists())
         copy = self.t / "plain"  # 沒有 Git 紀錄的安裝
         shutil.copytree(base.SKILL, copy)
         self.assertIn(f"[衝突] {SNAP}", self.go("init", "--apply", script=copy / "scripts/project.py", code=1))
         self.assertFalse((self.r / SNAP).exists())
 
-    def test_local_edits_in_the_installation_are_not_copied(self):
+    def test_edited_installation_writes_nothing(self):
+        for rel in ("references/protocol.md", "assets/CLAUDE.md"):
+            with self.subTest(rel):
+                where = self.t / rel.split("/")[0]
+                where.mkdir()
+                script = base.skill_repo(where)
+                p = script.parents[1] / rel
+                p.write_text(p.read_text(encoding="utf-8") + "沒有提交的修改\n", encoding="utf-8")
+                self.assertIn("本機修改", self.go("init", "--apply", script=script, code=1))
+                self.assertEqual([p.name for p in self.r.iterdir()], [".git"])
+
+    def test_lost_snapshot_is_not_replaced_by_another_version(self):
+        self.go("init", "--apply", "--upgrade", "1.1.0")
+        self.commit("1.1.0")
+        shutil.rmtree(self.r / SNAP)
+        for args, code in ((("check",), 1), (("init", "--apply"), 1)):
+            self.assertIn("git restore", self.go(*args, code=code))
+            self.assertFalse((self.r / SNAP).exists())
+        (self.r / "AGENTS.md").unlink()  # 入口也不見時，Git 紀錄仍看得出來
+        self.assertIn(f"[衝突] {SNAP}", self.go("init", "--apply", code=1))
+        self.go("init", "--apply", "--upgrade", "1.1.0")  # 明確指定版本才重建
+        self.assertEqual(self.lock()["version"], "1.1.0")
+
+    def test_entry_conflict_stops_the_upgrade(self):
+        self.go("init", "--apply", "--upgrade", "1.1.0")
+        self.put("other.md", "別的規則\n")
+        (self.r / "CLAUDE.md").unlink()
+        (self.r / "CLAUDE.md").symlink_to("other.md")
+        before = self.tree()
+        self.go("init", "--apply", "--upgrade", VERSION, code=1)
+        self.assertEqual(before, self.tree())
+
+    def test_plain_init_after_the_skill_moves_on(self):
+        """安裝的 skill 之後改了共用規則與 CLAUDE.md 範本，一般 init 只補設定，不換規則。"""
+        self.git("remote", "remove", "origin")
         script = base.skill_repo(self.t)
-        (script.parents[1] / "references/protocol.md").write_text("沒有提交的修改", encoding="utf-8")
-        self.go("init", "--apply", script=script)
-        self.assertNotIn("沒有提交的修改".encode(), self.files()["references/protocol.md"])
+        self.go("init", "--apply", "--no-github", script=script, code=3)
+        k = script.parents[1]
+        for rel, old, new in (("SKILL.md", f"版本：{VERSION}", "版本：99.0.0"), ("assets/AGENTS.section.md", "這裡不重寫", "這裡不再重寫"), ("assets/CLAUDE.md", "@AGENTS.md", "@AGENTS.md\n\n新的一行")):
+            p = k / rel
+            self.assertIn(old, p.read_text(encoding="utf-8"))
+            p.write_text(p.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
+        for a in (("commit", "-qam", "99"), ("tag", "v99.0.0")):
+            subprocess.run([*GIT, *a], cwd=k, env=self.env, check=True, capture_output=True)
+        agents, claude = self.text("AGENTS.md"), self.text("CLAUDE.md")
+        self.assertIn("GitHub repo：待補", agents)
+        self.go("init", "--apply", "--no-github", "--repo", "o/r", script=script, code=3)
+        self.assertEqual(self.text("AGENTS.md"), agents.replace("GitHub repo：待補", "GitHub repo：o/r"))
+        self.assertEqual(self.text("CLAUDE.md"), claude)
 
     def test_moved_tag_is_reported(self):
         script = base.skill_repo(self.t)
         self.go("init", "--apply", script=script)
         g = lambda *a: subprocess.run([*GIT, *a], cwd=script.parent, env=self.env, check=True, capture_output=True)
         g("commit", "-q", "--allow-empty", "-m", "x"); g("tag", "-f", f"v{VERSION}")
-        self.assertIn("標籤", self.go("init", "--apply", "--upgrade", VERSION, script=script, code=1))
+        for args in (("init", "--apply", "--upgrade", VERSION), ("init", "--apply"), ("check",)):
+            self.assertIn(f"標籤 v{VERSION} 現在指到", self.go(*args, script=script, code=1))
 
     def test_different_global_versions_do_not_matter(self):
         self.install()
@@ -186,8 +232,9 @@ class Snapshot(base.T):
         self.assertIn(f"[完成] {SNAP}", self.go("check", "--no-github", code=3))
 
     def test_ignored_snapshot_is_pointed_out(self):
-        self.put(".gitignore", f"{SNAP}/\n")
-        self.assertIn(".gitignore", self.go("init"))
+        self.put(".gitignore", f"{SNAP}/templates/\n")
+        self.assertIn(f"{SNAP}/templates/issue.md", self.go("init", "--apply"))
+        self.assertIn(".gitignore", self.go("check", code=3))
 
     def module(self):
         spec = importlib.util.spec_from_file_location("project_script", SCRIPT)
@@ -197,23 +244,45 @@ class Snapshot(base.T):
         sys.dont_write_bytecode = old
         return m
 
+    def upgrade_with(self, m, **patches):
+        """在測試程序裡執行升級，讓指定的 os 函式出錯；回傳結束碼與輸出。"""
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            self.addCleanup(signal.signal, sig, signal.getsignal(sig))
+        argv, out = ["project.py", "init", "--apply", "--no-github", "--upgrade", VERSION, "--dir", str(self.r)], io.StringIO()
+        with mock.patch.object(sys, "argv", argv), mock.patch.multiple(m.os, **patches), mock.patch("sys.stdout", out), mock.patch("sys.stderr", out):
+            return m.main(), out.getvalue()
+
+    def plain(self):
+        return {k: v[0] for k, v in self.tree().items() if "/.git/" not in k}
+
     def test_failed_swap_restores_everything(self):
         self.go("init", "--apply", "--no-github", "--upgrade", "1.1.0", code=3)
-        before = {k: v for k, v in self.tree().items() if "/.git/" not in k}
-        m, rename = self.module(), os.rename
-        for failing in (1, 2):
+        before, m, rename = self.plain(), self.module(), os.rename
+        for failing, late, error in [(n, late, e) for n in (1, 2) for late in (False, True) for e in (OSError("磁碟壞了"), KeyboardInterrupt())]:
             calls = []
 
             def flaky(a, b):
                 calls.append(a)
+                if len(calls) == failing and not late:
+                    raise error
+                rename(a, b)
                 if len(calls) == failing:
-                    raise OSError("磁碟壞了")
-                return rename(a, b)
-            argv = ["project.py", "init", "--apply", "--no-github", "--upgrade", VERSION, "--dir", str(self.r)]
-            with mock.patch.object(sys, "argv", argv), mock.patch.object(m.os, "rename", flaky), mock.patch("sys.stdout"), mock.patch("sys.stderr"):
-                self.assertEqual(m.main(), 2)
-            after = {k: v for k, v in self.tree().items() if "/.git/" not in k}
-            self.assertEqual({k: v[0] for k, v in before.items()}, {k: v[0] for k, v in after.items()})
+                    raise error
+            with self.subTest(failing=failing, late=late, error=error):
+                self.assertEqual(self.upgrade_with(m, rename=flaky)[0], 2)
+                self.assertEqual(before, self.plain())
+                self.assertEqual([p.name for p in self.r.iterdir() if p.name.startswith(SNAP)], [SNAP])
+
+    def test_restore_keeps_edits_made_meanwhile(self):
+        self.go("init", "--apply", "--no-github", "--upgrade", "1.1.0", code=3)
+
+        def flaky(a, b):
+            self.put(".github/pull_request_template.md", "別人剛改的\n")
+            raise OSError("磁碟壞了")
+        code, out = self.upgrade_with(self.module(), rename=flaky)
+        self.assertEqual(code, 2)
+        self.assertEqual(self.text(".github/pull_request_template.md"), "別人剛改的\n")
+        self.assertIn(".github/pull_request_template.md", out)
         self.assertEqual(self.lock()["version"], "1.1.0")
 
 

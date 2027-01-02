@@ -225,7 +225,9 @@ class T(unittest.TestCase):
         script = self.old_skill()
         claude, assets = self.text("CLAUDE.md"), script.parents[1] / "assets/CLAUDE.md"
         assets.write_text("@AGENTS.md\n新範本\n", encoding="utf-8")
-        self.go("init", "--apply", script=script)
+        for a in (("commit", "-qam", "template"), ("tag", "-f", f"v{VERSION}")):
+            subprocess.run([*GIT, *a], cwd=assets.parent, env=self.env, check=True, capture_output=True)
+        self.go("init", "--apply", "--upgrade", VERSION, script=script)
         self.assertEqual(self.text("CLAUDE.md"), "@AGENTS.md\n新範本\n")
         self.put("CLAUDE.md", claude + "自己加的\n")
         self.go("init", "--apply", script=script)

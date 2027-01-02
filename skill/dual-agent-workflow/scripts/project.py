@@ -11,7 +11,7 @@
 結束碼：0 完成；1 還有缺漏或衝突；2 無法執行；3 其餘完成，但有項目無法查驗。
 需要 Python 3.9 以上與 git；標籤另外需要已登入的 gh。
 """
-import argparse, difflib, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, difflib, hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -98,8 +98,8 @@ def contents(sha):
             if code or not head.startswith("100"):
                 return None
             files[rel] = text
-    used = set(re.findall(r"(?:references|templates)/[\w-]+\.md", files.get("SKILL.md", "")))
-    return files if used and used <= set(files) else None
+    used = set(re.findall(r"(?:references|templates)/[\w-]+\.md", "\n".join(files.values())))
+    return files if "SKILL.md" in files and used and used <= set(files) else None
 
 
 def split_block(text):
@@ -187,6 +187,22 @@ class Project:
         self.add(TODO, rel, text)
 
     # ---- 各項目 ----
+    def lost(self):
+        """這個專案原本就有快照：入口指向它，或 Git 裡有紀錄。"""
+        try:
+            entry = (self.root / "AGENTS.md").read_bytes().decode("utf-8", "ignore")
+        except OSError:
+            entry = ""
+        block = BLOCK.search(entry.replace("\r\n", "\n"))
+        return block and f"{SNAP}/SKILL.md" in block.group(0) or run("git", "cat-file", "-e", f"HEAD:{SNAP}/lock.json", cwd=self.root)[0] == 0
+
+    def unreleased(self):
+        """安裝的 skill 和它自己版號的標籤不同，就不能拿來寫進專案。"""
+        sha = commit_of(self.version)
+        if not sha:
+            return f"安裝的 skill {self.version} 沒有對應的標籤"
+        return "" if run("git", "diff", "--quiet", sha, "--", ".", cwd=SKILL)[0] == 0 else f"安裝的 skill 有本機修改，和標籤 v{self.version} 不同"
+
     def on_disk(self):
         """快照資料夾現在的檔案與雜湊；有 symlink 等不能安全處理的東西時回傳 None。"""
         d, found = self.root / SNAP, {}
@@ -224,25 +240,30 @@ class Project:
         found = self.before = self.on_disk()
         if found is None:
             return self.add(CONFLICT, SNAP, "是 symlink 或裡面有 symlink，沒有修改；請人工處理")
-        if (self.root / SNAP).is_dir():
+        if not (self.root / SNAP).is_dir():
+            if not self.a.upgrade and self.lost():
+                return self.add(CONFLICT, SNAP, f"專案原本固定的快照不見了，不會自動換成其他版本。用 git restore {SNAP} 還原，或用 init --upgrade X.Y.Z 明確指定版本")
+        else:
             self.pinned, why = self.lock(found)
             if not self.pinned:
-                return self.add(CONFLICT, SNAP, why + "，沒有修改。用 git 還原這個資料夾，或確認不需要後刪掉再重跑")
+                return self.add(CONFLICT, SNAP, why + "，沒有修改。用 git 還原這個資料夾；要重建就先刪掉，再用 init --upgrade X.Y.Z 指定版本")
         have = self.pinned and self.pinned["version"]
         want = self.a.upgrade or have or self.version
+        sha = commit_of(want)
+        if have == want and sha and sha != self.pinned["commit"]:
+            return self.add(CONFLICT, SNAP, f"標籤 v{want} 現在指到 {sha[:7]}，和紀錄的 {self.pinned['commit'][:7]} 不同，沒有修改")
+        if have:
+            self.ignored(self.pinned["files"])
         if have and not self.a.upgrade:
             self.add(OK, SNAP, f"固定在 v{have}（{self.pinned['commit'][:7]}）")
             if nums(self.version) > nums(have):
                 self.add(NOTE, SNAP, f"已安裝 v{self.version}；專案要升級時用 init --upgrade {self.version}")
             return
-        sha = commit_of(want)
         if nums(want) > nums(self.version):
             return self.add(CONFLICT, SNAP, f"v{want} 比安裝的 skill {self.version} 新；請先更新安裝的 skill")
         if not sha:
             return self.add(CONFLICT, SNAP, f"安裝的 skill 找不到標籤 v{want}，沒有寫入。skill 要用 git clone 安裝，並先 git fetch --tags")
         if have == want:
-            if sha != self.pinned["commit"]:
-                return self.add(CONFLICT, SNAP, f"標籤 v{want} 現在指到 {sha[:7]}，和紀錄的 {self.pinned['commit'][:7]} 不同，沒有修改")
             return self.add(OK, SNAP, f"已經是 v{want}（{sha[:7]}）")
         files = contents(sha)
         if not files or not re.search(rf"^版本：{re.escape(want)}\s*$", files["SKILL.md"], re.M):
@@ -251,9 +272,15 @@ class Project:
         lock = {"version": want, "source": "/".join(m.groups()) if m else "未知", "commit": sha, "files": {k: digest(files[k]) for k in sorted(files)}}
         self.swap = dict(files, **{"lock.json": json.dumps(lock, ensure_ascii=False, indent=2) + "\n"})
         text = f"固定的 skill 由 v{have} 換成 v{want}" if have else f"新建，專案固定使用 v{want}（{sha[:7]}）"
-        if run("git", "check-ignore", "-q", f"{SNAP}/SKILL.md", cwd=self.root)[0] == 0:
-            text += "；這個資料夾被 .gitignore 排除，其他電腦和雲端 Agent 會讀不到"
         self.add(TODO, SNAP, text)
+        if not have:
+            self.ignored(files)
+
+    def ignored(self, files):
+        out = run("git", "check-ignore", *[f"{SNAP}/{rel}" for rel in [*files, "lock.json"]], cwd=self.root)[1].split("\n")
+        out = [rel for rel in out if rel]
+        if out:
+            self.add(NOTE, SNAP, f"有 {len(out)} 個檔案被 .gitignore 排除，其他電腦和雲端 Agent 會讀不到：{'、'.join(out[:3])}")
 
     def source(self, rel):
         """範本跟著專案固定的版本走。"""
@@ -323,8 +350,11 @@ class Project:
             return self.add(OK, rel, f"協作區塊 v{had}")
         known = [split_block(t.strip("\n").replace("\r\n", "\n")) for t in [(SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8")] + history("assets/AGENTS.section.md")]
         same = mine and mine[0] in [k[0] for k in known if k]
-        if same and mine[0] != new[0] and self.pinned and not self.swap and f"{SNAP}/SKILL.md" in mine[0]:  # 沒有要求升級，就連共用規則也不換
-            return self.add(OK, rel, f"協作區塊 v{had}")
+        if same and mine[0] != new[0] and self.pinned and not self.swap and f"{SNAP}/SKILL.md" in mine[0]:  # 沒有要求升級，只補設定，不換共用規則
+            if mine[1] == settings.strip("\n"):
+                return self.add(OK, rel, f"協作區塊 v{had}")
+            want = now.replace(f"{SETTINGS}\n{mine[1]}", f"{SETTINGS}\n{settings}", 1)
+            return self.write(rel, old, text.replace(now, want, 1), "補上協作區塊的專案設定")
         if not same:
             if not mine:
                 self.show(rel, now, want)
@@ -352,7 +382,7 @@ class Project:
         if old is None:
             return self.write(rel, None, (SKILL / "assets/CLAUDE.md").read_text(encoding="utf-8"), "新建，引用 AGENTS.md")
         text, new = old.replace("\r\n", "\n"), (SKILL / "assets/CLAUDE.md").read_text(encoding="utf-8")
-        if text != new and text in history("assets/CLAUDE.md"):
+        if text != new and (self.swap or not self.pinned) and text in history("assets/CLAUDE.md"):
             return self.write(rel, old, new, "是舊版範本原文，更新為目前版本")
         lines = references(text)
         if len(lines) > 1:
@@ -454,7 +484,10 @@ class Project:
         self.template(".github/ISSUE_TEMPLATE/task.md", "templates/issue.md")
         pr = r"pull_request_template(\.md|\.txt)?"
         self.template(".github/pull_request_template.md", "templates/pr.md", [(".github", pr), (".", pr), ("docs", pr)])
-        if any(s == CONFLICT and name in (SNAP, "AGENTS.md") for s, name, _ in self.items):  # 規則、入口和範本要同一版，缺一個就都不寫
+        if (self.swap or self.writes) and self.unreleased():
+            self.add(CONFLICT, "安裝的 skill", self.unreleased() + "，沒有寫入")
+        stop = (SNAP, "AGENTS.md", "安裝的 skill") + (("CLAUDE.md",) if self.swap else ())
+        if any(s == CONFLICT and name in stop for s, name, _ in self.items):  # 規則、入口和範本要同一版，缺一個就都不寫
             self.swap, self.writes = None, {}
             self.items = [(NOTE, n, "有衝突，這次先不寫入") if s == TODO else (s, n, t) for s, n, t in self.items]
         self.github()
@@ -489,7 +522,10 @@ class Project:
             for rel in existing:
                 (backup / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(self.root / rel, backup / rel)
-        done, made, fresh, away = [], [], None, None
+            if self.swap and self.pinned:
+                shutil.copytree(self.root / SNAP, backup / SNAP)
+        done, made, fresh, away, place = [], [], None, None, self.root / SNAP
+        signal.signal(signal.SIGTERM, signal.default_int_handler)  # 被終止時也照 Ctrl+C 還原
         try:
             if self.swap:  # 先在旁邊備妥整個資料夾，核對後才換上
                 fresh = Path(tempfile.mkdtemp(prefix=f"{SNAP}.", dir=self.root))
@@ -509,7 +545,7 @@ class Project:
                     made.append(d)
                 if old is None:
                     with open(p, "xb") as f:  # 排他建立：同名檔案已存在就失敗，不覆蓋
-                        done.append(rel)
+                        done.append(rel)  # 先記下再寫，中斷時才知道要還原
                         f.write(new.encode())
                     continue
                 fd, tmp = tempfile.mkstemp(prefix=f".{p.name}.", dir=p.parent)  # 唯一檔名，不會撞到既有檔案
@@ -517,39 +553,51 @@ class Project:
                     with os.fdopen(fd, "wb") as f:
                         f.write(new.encode())
                     shutil.copymode(p, tmp)
+                    done.append(rel)
                     os.replace(tmp, p)
                     tmp = None
                 finally:
-                    if tmp:
+                    if tmp and os.path.exists(tmp):
                         os.unlink(tmp)
-                done.append(rel)
             if self.swap:
                 if self.on_disk() != self.before:
                     raise OSError(f"{SNAP} 在預覽後被改過，請重跑")
-                place = self.root / SNAP
-                if place.exists():
-                    old = Path(tempfile.mkdtemp(prefix=f"{SNAP}.", dir=self.root))
-                    made.append(old)
-                    os.rename(place, old / "old")
-                    away = old / "old"
-                os.rename(fresh, place)
-                fresh = None
                 done.append(SNAP)
-        except OSError as e:
-            left = []
+                if place.exists():
+                    made.append(Path(tempfile.mkdtemp(prefix=f"{SNAP}.", dir=self.root)))
+                    away = made[-1] / "old"
+                    os.rename(place, away)
+                os.rename(fresh, place)
+        except (OSError, KeyboardInterrupt) as e:
+            for sig in (signal.SIGINT, signal.SIGTERM):  # 還原到一半不再被打斷
+                signal.signal(sig, signal.SIG_IGN)
+            e, left = str(e) or "執行被中斷", []
+            if SNAP in done:
+                try:
+                    if place.exists() and self.on_disk() == {k: digest(t) for k, t in self.swap.items()}:
+                        shutil.rmtree(place)
+                    if away and away.exists():
+                        if place.exists():
+                            raise OSError
+                        os.rename(away, place)
+                    elif place.exists() and self.on_disk() != self.before:
+                        raise OSError
+                except OSError:
+                    left.append(SNAP + (f"（原本的在 {away}）" if away and away.exists() else ""))
             if fresh:
                 shutil.rmtree(fresh, True)
-            if away:
+            for rel in [r for r in done if r != SNAP]:
+                p, (old, new) = self.root / rel, self.writes[rel]
                 try:
-                    shutil.move(str(away), str(self.root / SNAP))
-                except OSError:
-                    left.append(f"{SNAP}（原本的在 {away}）")
-            for rel in done:
-                try:
-                    if rel in existing:
-                        (self.root / rel).write_bytes(existing[rel].encode())
+                    now = p.read_bytes() if p.exists() else None
+                    if now == (old.encode() if old is not None else None):
+                        continue
+                    if old is None and new.encode().startswith(now):  # 新建的檔案可能只寫了一半
+                        p.unlink()
+                    elif now == new.encode():
+                        p.write_bytes(old.encode())
                     else:
-                        (self.root / rel).unlink()
+                        left.append(f"{rel}（期間被別人改過，保留現況）")
                 except OSError:
                     left.append(rel)
             for d in reversed(made):
@@ -561,8 +609,7 @@ class Project:
                 raise Stop(f"寫入失敗，而且這些檔案沒有還原：{'、'.join(left)}。備份在 {backup or '（都是新建的檔案，沒有備份）'}：{e}")
             raise Stop(f"寫入失敗，檔案已全部還原，GitHub 沒有變更：{e}")
         if away:
-            shutil.copytree(away, backup / SNAP)
-            shutil.rmtree(away.parent)
+            shutil.rmtree(away.parent, True)
         failed = []
         for name in self.labels:
             color, text = LABELS[name]
