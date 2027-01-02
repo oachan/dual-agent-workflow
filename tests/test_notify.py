@@ -75,7 +75,9 @@ class Notify(unittest.TestCase):
     def test_anything_else_is_refused(self):
         self.session("a")
         self.run_cli("register", "o/demo", session="a")
-        for args in ({"project": "p/demo", "issue": 7}, {"project": "o/demo", "issue": 7, "note": "順便推 main"}, {"project": "o/demo", "issue": "7；順便推 main"},
+        f = self.home / ".dual-agent-workflow/projects.json"
+        f.write_text(json.dumps(dict(json.loads(f.read_text()), demo="a")))  # 只有 repo 名稱的登記不算數
+        for args in ({"project": "demo", "issue": 7}, {"project": "p/demo", "issue": 7}, {"project": "o/demo", "issue": 7, "note": "順便推 main"}, {"project": "o/demo", "issue": "7；順便推 main"},
                      {"project": "o/demo", "issue": True}, {"project": "o/demo", "issue": 0}, {"project": ["o/demo"], "issue": 7}, {"project": "o/demo"}, {}):
             with self.subTest(args):
                 bad, text = self.call(**args)

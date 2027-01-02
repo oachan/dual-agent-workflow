@@ -12,6 +12,7 @@ notify_claude.py                           以 MCP 工具執行（由 Codex 啟�
 import fcntl, json, os, re, socket, sys, tempfile, time
 from pathlib import Path
 
+REPO = re.compile(r"[\w.-]+/[\w.-]+")
 BOOK = Path.home() / ".dual-agent-workflow/projects.json"  # {"owner/repo": "Claude 對話 ID"}
 TOOL = {
     "name": "notify_claude",
@@ -44,7 +45,9 @@ def notify(args):
     project, issue, known = args.get("project"), args.get("issue"), book()
     if set(args) != {"project", "issue"} or type(issue) is not int or issue < 1:
         raise ValueError("只能給專案和母單編號")
-    if not isinstance(project, str) or project not in known:
+    if not isinstance(project, str) or not REPO.fullmatch(project):
+        raise ValueError("專案要寫成 owner/repo")
+    if project not in known:
         raise ValueError(f"這個專案還沒有登記收通知的 Claude 對話。已登記：{'、'.join(sorted(known)) or '無'}")
     path = inbox(known[project])
     if not path:
@@ -61,7 +64,7 @@ def register(project):
     session = os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not session:
         raise ValueError("要在 Claude Code 對話裡執行")
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", project):
+    if not REPO.fullmatch(project):
         raise ValueError("專案要寫成 owner/repo")
     BOOK.parent.mkdir(mode=0o700, exist_ok=True)
     with open(BOOK.with_suffix(".lock"), "w") as lock:
