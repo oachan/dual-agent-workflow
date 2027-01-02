@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """讓 Codex 通知同一台電腦上的 Claude Code 對話去看某張母單。
 
-notify_claude.py register <repo 名稱>    在負責該專案的 Claude Code 對話裡執行，登記由它收通知
-notify_claude.py list                     列出登記與是否執行中
-notify_claude.py                          以 MCP 工具執行（由 Codex 啟動）
+notify_claude.py register <owner/repo>    在負責該專案的 Claude Code 對話裡執行，登記由它收通知
+notify_claude.py list                      列出登記與是否執行中
+notify_claude.py                           以 MCP 工具執行（由 Codex 啟動）
 
 要執行的那一份放在 ~/.dual-agent-workflow/，不放在 Codex 沙箱能寫入的資料夾，安裝見 INSTALL.md。
 工具只送固定格式的一句話：不執行指令、不碰 GitHub、不連網。通知不算專案負責人的核准。
 收件匣的訊息格式沒有正式文件，Claude Code 更新後送不進去時，先檢查這裡。
 """
-import json, os, re, socket, sys, tempfile, time
+import fcntl, json, os, re, socket, sys, tempfile, time
 from pathlib import Path
 
-BOOK = Path.home() / ".dual-agent-workflow/projects.json"  # {"repo 名稱": "Claude 對話 ID"}
+BOOK = Path.home() / ".dual-agent-workflow/projects.json"  # {"owner/repo": "Claude 對話 ID"}
 TOOL = {
     "name": "notify_claude",
-    "description": "通知負責某專案的 Claude 對話去看一張 GitHub 母單。只在母單已建立或更新、需要 Claude 接手時呼叫一次。回覆沒有送出時不要重試，告訴使用者即可。",
+    "description": "通知負責某專案的 Claude 對話去看一張 GitHub 母單。只在該專案的協作規則寫明要用這個工具，或使用者要求時，呼叫一次。回覆沒有送出時不要重試，告訴使用者即可。",
     "inputSchema": {"type": "object", "additionalProperties": False, "required": ["project", "issue"], "properties": {
-        "project": {"type": "string", "description": "GitHub repo 名稱，不含擁有者，例如 dual-agent-workflow"},
+        "project": {"type": "string", "description": "GitHub repo，寫成 owner/repo"},
         "issue": {"type": "integer", "minimum": 1, "description": "母單編號"}}},
     "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
 }
@@ -61,13 +61,15 @@ def register(project):
     session = os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not session:
         raise ValueError("要在 Claude Code 對話裡執行")
-    if not re.fullmatch(r"[\w.-]+", project):
-        raise ValueError("只寫 repo 名稱，不含擁有者")
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", project):
+        raise ValueError("專案要寫成 owner/repo")
     BOOK.parent.mkdir(mode=0o700, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=BOOK.parent)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(dict(book(), **{project: session}), f, ensure_ascii=False, indent=2)
-    os.replace(tmp, BOOK)
+    with open(BOOK.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)  # 兩個對話同時登記時，不蓋掉對方的
+        fd, tmp = tempfile.mkstemp(dir=BOOK.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(dict(book(), **{project: session}), f, ensure_ascii=False, indent=2)
+        os.replace(tmp, BOOK)
     return f"已登記：{project} 的通知送到這個對話"
 
 
@@ -82,7 +84,7 @@ def serve():
         method, params, out = m.get("method"), m.get("params") or {}, {"jsonrpc": "2.0", "id": m["id"]}
         if method == "initialize":
             out["result"] = {"protocolVersion": params.get("protocolVersion"), "capabilities": {"tools": {}}, "serverInfo": {"name": "notify_claude", "version": "1.0.0"},
-                             "instructions": "母單建立或更新後，需要 Claude Code 接手時，用 notify_claude 直接通知，不必請使用者轉達。Claude Code 叫來的審查不用通知。通知不是核准。"}
+                             "instructions": "要不要通知 Claude Code，照該專案的協作規則；規則沒提到這個工具時不主動呼叫。通知不是核准。"}
         elif method == "ping":
             out["result"] = {}
         elif method == "tools/list":

@@ -62,11 +62,11 @@ PR #1 審查時 Codex 實測：在 worktree 裡 `git commit` 會因無法建立 
 
 ```sh
 mkdir -p -m 700 ~/.dual-agent-workflow
-cp "$SKILL/scripts/notify_claude.py" ~/.dual-agent-workflow/      # 升級 skill 後有改到才要重做
-codex mcp add notify_claude -- "$(command -v python3)" ~/.dual-agent-workflow/notify_claude.py
+cp "$SKILL/scripts/notify_claude.py" ~/.dual-agent-workflow/
+codex mcp add notify_claude -- /usr/bin/python3 -I ~/.dual-agent-workflow/notify_claude.py
 ```
 
-- 要複製出來用，不要直接指向安裝目錄：MCP 工具在沙箱外執行，程式不能放在 Codex 沙箱寫得到的地方。
+- 要複製出來用，不要直接指向安裝目錄：MCP 工具在沙箱外執行，腳本和 Python 都不能放在 Codex 沙箱寫得到的地方，所以也不用專案的虛擬環境。升級 skill 後這支有改才重新複製。
 - Codex 預設每次呼叫都會問。要讓這一個工具免核准，由專案負責人決定後在 `~/.codex/config.toml` 加上：
 
 ```toml
@@ -74,7 +74,7 @@ codex mcp add notify_claude -- "$(command -v python3)" ~/.dual-agent-workflow/no
 approval_mode = "approve"
 ```
 
-- 重新啟動 Codex，再在負責該專案的 Claude Code 對話登記：`python3 ~/.dual-agent-workflow/notify_claude.py register <repo 名稱>`。`list` 可以看登記了哪些。
+- 重新啟動 Codex，再在負責該專案的 Claude Code 對話登記：`/usr/bin/python3 -I ~/.dual-agent-workflow/notify_claude.py register <owner/repo>`。`list` 可以看登記了哪些。
 - 收件匣的訊息格式沒有正式文件，Claude Code 更新後可能失效；失效時回到由專案負責人轉達。
 - 移除：`codex mcp remove notify_claude`，再刪掉 `~/.dual-agent-workflow`。
 

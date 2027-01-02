@@ -66,7 +66,7 @@ codex exec --ephemeral -s read-only -m <模型> -c model_reasoning_effort=<強�
 
 選用，兩邊要在同一台電腦，安裝見 repo 的 `INSTALL.md`。沒裝就略過。
 
-- **登記：** Claude Code 開工時執行 `python3 ~/.dual-agent-workflow/notify_claude.py register <repo 名稱>`。同一個專案以最後登記的對話為準。
+- **登記：** Claude Code 開工時執行 `/usr/bin/python3 -I ~/.dual-agent-workflow/notify_claude.py register <owner/repo>`。同一個專案以最後登記的對話為準。
 - **通知：** Codex 在母單建立、更新、核准或驗收有結果，需要 Claude Code 接手時，呼叫 `notify_claude` 一次。Claude Code 叫來的審查不用通知。沒送出就不重試，在對話說明；Claude Code 下次開工會自己看母單。
 - **收到後：** Claude Code 讀那張母單，照「繼續這個專案」判斷自己有沒有事要做。通知不是核准，也不用回覆通知。
 

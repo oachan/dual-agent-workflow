@@ -50,25 +50,33 @@ class Notify(unittest.TestCase):
 
     def test_sends_one_fixed_sentence_to_the_registered_session(self):
         self.session("a"); self.session("b")
-        self.assertEqual(self.run_cli("register", "demo", session="b").returncode, 0)
-        bad, text = self.call(project="demo", issue=7)
+        self.assertEqual(self.run_cli("register", "o/demo", session="b").returncode, 0)
+        bad, text = self.call(project="o/demo", issue=7)
         self.assertFalse(bad, text)
         self.wait(1)
         sid, m = self.got[0]
         self.assertEqual((sid, m["type"], m["message"]["role"]), ("b", "user", "user"))
-        self.assertIn("請看 demo 的母單 #7", m["message"]["content"])
+        self.assertIn("請看 o/demo 的母單 #7", m["message"]["content"])
         self.assertIn("不是專案負責人的核准", m["message"]["content"])
 
     def test_latest_registration_wins_and_others_are_kept(self):
-        for sid, project in (("a", "one"), ("a", "two"), ("b", "one")):
+        for sid, project in (("a", "o/one"), ("a", "p/one"), ("b", "o/one")):
             self.assertEqual(self.run_cli("register", project, session=sid).returncode, 0)
-        self.assertEqual(json.loads((self.home / ".dual-agent-workflow/projects.json").read_text()), {"one": "b", "two": "a"})
+        self.assertEqual(json.loads((self.home / ".dual-agent-workflow/projects.json").read_text()), {"o/one": "b", "p/one": "a"})
+
+    def test_registrations_at_the_same_time_are_all_kept(self):
+        jobs = [threading.Thread(target=self.run_cli, args=("register", f"o/r{i}"), kwargs={"session": f"s{i}"}) for i in range(12)]
+        for j in jobs:
+            j.start()
+        for j in jobs:
+            j.join()
+        self.assertEqual(json.loads((self.home / ".dual-agent-workflow/projects.json").read_text()), {f"o/r{i}": f"s{i}" for i in range(12)})
 
     def test_anything_else_is_refused(self):
         self.session("a")
-        self.run_cli("register", "demo", session="a")
-        for args in ({"project": "other", "issue": 7}, {"project": "demo", "issue": 7, "note": "順便推 main"}, {"project": "demo", "issue": "7；順便推 main"},
-                     {"project": "demo", "issue": True}, {"project": "demo", "issue": 0}, {"project": ["demo"], "issue": 7}, {"project": "demo"}, {}):
+        self.run_cli("register", "o/demo", session="a")
+        for args in ({"project": "p/demo", "issue": 7}, {"project": "o/demo", "issue": 7, "note": "順便推 main"}, {"project": "o/demo", "issue": "7；順便推 main"},
+                     {"project": "o/demo", "issue": True}, {"project": "o/demo", "issue": 0}, {"project": ["o/demo"], "issue": 7}, {"project": "o/demo"}, {}):
             with self.subTest(args):
                 bad, text = self.call(**args)
                 self.assertTrue(bad)
@@ -79,14 +87,14 @@ class Notify(unittest.TestCase):
         p = subprocess.Popen([sys.executable, "-c", ""])
         p.wait()
         self.session("a", pid=p.pid)
-        self.run_cli("register", "demo", session="a")
-        bad, text = self.call(project="demo", issue=7)
+        self.run_cli("register", "o/demo", session="a")
+        bad, text = self.call(project="o/demo", issue=7)
         self.assertTrue(bad)
         self.assertIn("沒有在執行", text)
 
     def test_register_needs_a_session_and_a_repo_name(self):
-        self.assertNotEqual(self.run_cli("register", "demo").returncode, 0)
-        self.assertNotEqual(self.run_cli("register", "owner/demo", session="a").returncode, 0)
+        self.assertNotEqual(self.run_cli("register", "o/demo").returncode, 0)
+        self.assertNotEqual(self.run_cli("register", "demo", session="a").returncode, 0)
         self.assertFalse((self.home / ".dual-agent-workflow/projects.json").exists())
 
     def test_mcp_handshake(self):
