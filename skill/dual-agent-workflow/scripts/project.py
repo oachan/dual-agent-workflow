@@ -3,13 +3,15 @@
 
   project.py init            只預覽，不寫入任何東西
   project.py init --apply    套用預覽的內容
+  project.py init --upgrade X.Y.Z    預覽把專案固定的 skill 換成這一版，加 --apply 才寫入
   project.py check           唯讀檢查
 
+專案固定的 skill 放在 .dual-agent-workflow/；沒有加 --upgrade 就不會換版本。
 只處理執行時所在的 repo。不 commit、不推送，也不改權限或全域設定。
 結束碼：0 完成；1 還有缺漏或衝突；2 無法執行；3 其餘完成，但有項目無法查驗。
 需要 Python 3.9 以上與 git；標籤另外需要已登入的 gh。
 """
-import argparse, difflib, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, difflib, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -35,6 +37,8 @@ OLD_FLOWS = [
 ]
 NEGATED = re.compile(r"(不|無須|無需|免|\bnot |n't )(必|用|需|要|再|由|請|經|在|到|be |need |require )*\s*(Codex|Notion|Jira|外部|其他平台|審|看|核准|批准|review|approv)", re.I)
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+SNAP = ".dual-agent-workflow"  # 專案固定的 skill；內容取自 skill repo 的標籤，不取工作目錄
+PARTS = ("SKILL.md", "references", "templates")
 OK, TODO, CONFLICT, UNKNOWN, NOTE = "完成", "要補", "衝突", "無法查驗", "提醒"
 
 
@@ -64,13 +68,38 @@ def nums(v):
 
 def history(rel):
     """skill 這個檔案的所有歷史版本，用來分辨「舊版原文」和「專案自己改過」。"""
-    code, out, _ = run("git", "log", "--format=%H", "--", rel, cwd=SKILL)
+    code, out, _ = run("git", "log", "--all", "--format=%H", "--", rel, cwd=SKILL)
     texts = []
     for sha in out.split() if code == 0 else []:
         c, text, _ = run("git", "show", f"{sha}:./{rel}", cwd=SKILL)
         if c == 0:
             texts.append(text)
     return texts
+
+
+def digest(text):
+    data = text if isinstance(text, bytes) else text.encode()
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()  # 換行格式不同不算改過
+
+
+def commit_of(v):
+    code, out, _ = run("git", "rev-parse", "--verify", "--quiet", f"refs/tags/v{v}^{{commit}}", cwd=SKILL)
+    return out.strip() if code == 0 else None
+
+
+def contents(sha):
+    """skill repo 在這個 commit 的規則檔；讀不到或不完整時回傳 None。"""
+    code, out, _ = run("git", "ls-tree", "-r", "-z", sha, "--", *PARTS, cwd=SKILL)
+    files = {}
+    for entry in out.split("\0") if code == 0 else []:
+        if entry:
+            head, rel = entry.split("\t", 1)
+            code, text, _ = run("git", "show", f"{sha}:./{rel}", cwd=SKILL)
+            if code or not head.startswith("100"):
+                return None
+            files[rel] = text
+    used = set(re.findall(r"(?:references|templates)/[\w-]+\.md", files.get("SKILL.md", "")))
+    return files if used and used <= set(files) else None
 
 
 def split_block(text):
@@ -112,6 +141,7 @@ class Project:
         if self.root in Path(__file__).resolve().parents:
             raise Stop("這是 skill 自己的目錄，不在裡面套用。請到要設定的 repo 執行。")
         self.items, self.writes, self.labels = [], {}, []
+        self.pinned, self.swap, self.before = None, None, None  # 目前固定的紀錄、要換上的檔案、預覽時的狀態
         self.version = version(SKILL)
         self.repo, self.why = (a.repo, "") if a.repo else self.remote()
 
@@ -157,6 +187,90 @@ class Project:
         self.add(TODO, rel, text)
 
     # ---- 各項目 ----
+    def on_disk(self):
+        """快照資料夾現在的檔案與雜湊；有 symlink 等不能安全處理的東西時回傳 None。"""
+        d, found = self.root / SNAP, {}
+        if d.is_symlink() or d.exists() and not d.is_dir():
+            return None
+        for p in d.rglob("*") if d.is_dir() else []:
+            if p.is_symlink() or not (p.is_file() or p.is_dir()):
+                return None
+            if p.is_file() and p.name != ".DS_Store":
+                found[p.relative_to(d).as_posix()] = digest(p.read_bytes())
+        return found
+
+    def lock(self, found):
+        """回傳（紀錄, 問題）。"""
+        try:
+            lock = json.loads((self.root / SNAP / "lock.json").read_text(encoding="utf-8"))
+            v, sha, files = lock["version"], lock["commit"], dict(lock["files"])
+            if not (re.fullmatch(r"\d+\.\d+\.\d+", v) and re.fullmatch(r"[0-9a-f]{40}", sha) and "SKILL.md" in files):
+                raise ValueError
+        except (OSError, ValueError, KeyError, TypeError):
+            return None, "lock.json 不存在或看不懂"
+        have = {k: h for k, h in found.items() if k != "lock.json"}
+        wrong = sorted(k for k in set(have) | set(files) if have.get(k) != files.get(k))
+        if wrong:
+            return None, f"這些檔案和紀錄不同：{'、'.join(wrong[:5])}"
+        if version(self.root / SNAP) != v:
+            return None, f"紀錄寫 v{v}，和 SKILL.md 的版號不同"
+        if run("git", "cat-file", "-e", sha + "^{commit}", cwd=SKILL)[0]:
+            self.add(NOTE, f"{SNAP} 的來源", f"本機的 skill repo 沒有 {sha[:7]}，只核對了紀錄裡的雜湊")
+        elif {k: digest(t) for k, t in (contents(sha) or {}).items()} != files:
+            return None, f"內容和來源 commit {sha[:7]} 不同"
+        return lock, ""
+
+    def snapshot(self):
+        found = self.before = self.on_disk()
+        if found is None:
+            return self.add(CONFLICT, SNAP, "是 symlink 或裡面有 symlink，沒有修改；請人工處理")
+        if (self.root / SNAP).is_dir():
+            self.pinned, why = self.lock(found)
+            if not self.pinned:
+                return self.add(CONFLICT, SNAP, why + "，沒有修改。用 git 還原這個資料夾，或確認不需要後刪掉再重跑")
+        have = self.pinned and self.pinned["version"]
+        want = self.a.upgrade or have or self.version
+        if have and not self.a.upgrade:
+            self.add(OK, SNAP, f"固定在 v{have}（{self.pinned['commit'][:7]}）")
+            if nums(self.version) > nums(have):
+                self.add(NOTE, SNAP, f"已安裝 v{self.version}；專案要升級時用 init --upgrade {self.version}")
+            return
+        sha = commit_of(want)
+        if nums(want) > nums(self.version):
+            return self.add(CONFLICT, SNAP, f"v{want} 比安裝的 skill {self.version} 新；請先更新安裝的 skill")
+        if not sha:
+            return self.add(CONFLICT, SNAP, f"安裝的 skill 找不到標籤 v{want}，沒有寫入。skill 要用 git clone 安裝，並先 git fetch --tags")
+        if have == want:
+            if sha != self.pinned["commit"]:
+                return self.add(CONFLICT, SNAP, f"標籤 v{want} 現在指到 {sha[:7]}，和紀錄的 {self.pinned['commit'][:7]} 不同，沒有修改")
+            return self.add(OK, SNAP, f"已經是 v{want}（{sha[:7]}）")
+        files = contents(sha)
+        if not files or not re.search(rf"^版本：{re.escape(want)}\s*$", files["SKILL.md"], re.M):
+            return self.add(CONFLICT, SNAP, f"v{want} 的來源不完整，沒有寫入")
+        m = re.search(r"([\w.-]+)[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", run("git", "remote", "get-url", "origin", cwd=SKILL)[1].strip())
+        lock = {"version": want, "source": "/".join(m.groups()) if m else "未知", "commit": sha, "files": {k: digest(files[k]) for k in sorted(files)}}
+        self.swap = dict(files, **{"lock.json": json.dumps(lock, ensure_ascii=False, indent=2) + "\n"})
+        text = f"固定的 skill 由 v{have} 換成 v{want}" if have else f"新建，專案固定使用 v{want}（{sha[:7]}）"
+        if run("git", "check-ignore", "-q", f"{SNAP}/SKILL.md", cwd=self.root)[0] == 0:
+            text += "；這個資料夾被 .gitignore 排除，其他電腦和雲端 Agent 會讀不到"
+        self.add(TODO, SNAP, text)
+
+    def source(self, rel):
+        """範本跟著專案固定的版本走。"""
+        if self.swap:
+            return self.swap.get(rel)
+        p = (self.root / SNAP if self.pinned else SKILL) / rel
+        return p.read_text(encoding="utf-8") if p.is_file() else None
+
+    def show_swap(self):
+        if not self.pinned:
+            return print(f"新建 {SNAP}/：{'、'.join(sorted(self.swap))}\n")
+        for rel in sorted(set(self.before) | set(self.swap)):
+            p = self.root / SNAP / rel
+            old, new = p.read_text(encoding="utf-8") if rel in self.before else None, self.swap.get(rel)
+            if (old or "").replace("\r\n", "\n") != new:
+                self.show(f"{SNAP}/{rel}", old, new)
+
     def section(self):
         docs = self.a.docs or ("docs/" if (self.root / "docs").is_dir() else "README.md")
         text = (SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8").strip("\n")
@@ -207,8 +321,11 @@ class Project:
             self.add(NOTE, rel, "GitHub repo 還是「待補」，設定 remote 或加 --repo 後重跑")
         if now == want or mine and mine[0] == new[0] and mine[1] == settings.strip("\n"):  # 流程只寫在 skill，版號不同不必更新
             return self.add(OK, rel, f"協作區塊 v{had}")
-        known = [split_block(t.strip("\n")) for t in [(SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8")] + history("assets/AGENTS.section.md")]
-        if not mine or mine[0] not in [k[0] for k in known if k]:
+        known = [split_block(t.strip("\n").replace("\r\n", "\n")) for t in [(SKILL / "assets/AGENTS.section.md").read_text(encoding="utf-8")] + history("assets/AGENTS.section.md")]
+        same = mine and mine[0] in [k[0] for k in known if k]
+        if same and mine[0] != new[0] and self.pinned and not self.swap and f"{SNAP}/SKILL.md" in mine[0]:  # 沒有要求升級，就連共用規則也不換
+            return self.add(OK, rel, f"協作區塊 v{had}")
+        if not same:
             if not mine:
                 self.show(rel, now, want)
                 return self.add(CONFLICT, rel, f"區塊 v{had} 的結構看不懂，分不出專案設定與例外，沒有覆蓋；請人工整理")
@@ -245,7 +362,9 @@ class Project:
         self.write(rel, old, "@AGENTS.md\n\n" + old, "在第一行加上 @AGENTS.md，原內容不動")
 
     def template(self, rel, src, others=()):
-        new = (SKILL / src).read_text(encoding="utf-8")
+        new = self.source(src)
+        if new is None:
+            return
         for d, pattern in others:
             base = self.root / d
             for p in sorted(base.iterdir()) if base.is_dir() else []:
@@ -318,7 +437,10 @@ class Project:
             self.add(OK if v else UNKNOWN, f"{who} 的 skill", v or f"~/{d}/skills 裡找不到，可能沒安裝或裝在別處")
         (a, pa), (b, pb) = seen.values()
         if a and b and a != b:
-            self.add(CONFLICT, "skill 版本", "兩個 Agent 讀到不同版本")
+            if self.pinned:
+                self.add(NOTE, "skill 版本", "兩個 Agent 安裝的版本不同；這個專案以專案的快照為準")
+            else:
+                self.add(CONFLICT, "skill 版本", "兩個 Agent 讀到不同版本")
         elif a and b and pa != pb:
             self.add(NOTE, "skill 來源", "版本相同，但不是同一份檔案，之後可能不一致")
         elif a and a != self.version:
@@ -326,11 +448,15 @@ class Project:
 
     # ---- 執行 ----
     def plan(self):
+        self.snapshot()
         self.agents()
         self.claude()
         self.template(".github/ISSUE_TEMPLATE/task.md", "templates/issue.md")
         pr = r"pull_request_template(\.md|\.txt)?"
         self.template(".github/pull_request_template.md", "templates/pr.md", [(".github", pr), (".", pr), ("docs", pr)])
+        if any(s == CONFLICT and name in (SNAP, "AGENTS.md") for s, name, _ in self.items):  # 規則、入口和範本要同一版，缺一個就都不寫
+            self.swap, self.writes = None, {}
+            self.items = [(NOTE, n, "有衝突，這次先不寫入") if s == TODO else (s, n, t) for s, n, t in self.items]
         self.github()
         self.old_rules()
 
@@ -353,7 +479,7 @@ class Project:
         """先備份再寫檔；寫到一半失敗就全部還原。標籤逐個建立，失敗的留給下次重跑。"""
         existing = {r: o for r, (o, _) in self.writes.items() if o is not None}
         backup = None
-        if existing:
+        if existing or self.swap and self.pinned:
             where = run("git", "rev-parse", "--git-path", "dual-agent-workflow-backup", cwd=self.root)[1].strip()
             backup = self.root / where / time.strftime("%Y%m%d-%H%M%S")
             try:
@@ -363,8 +489,16 @@ class Project:
             for rel in existing:
                 (backup / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(self.root / rel, backup / rel)
-        done, made = [], []
+        done, made, fresh, away = [], [], None, None
         try:
+            if self.swap:  # 先在旁邊備妥整個資料夾，核對後才換上
+                fresh = Path(tempfile.mkdtemp(prefix=f"{SNAP}.", dir=self.root))
+                fresh.chmod(0o755)
+                for rel, text in self.swap.items():
+                    (fresh / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (fresh / rel).write_bytes(text.encode())
+                    if digest((fresh / rel).read_bytes()) != digest(text):
+                        raise OSError(f"{SNAP}/{rel} 寫入後內容不符")
             for rel, (old, new) in self.writes.items():
                 p = self.root / rel
                 current = p.read_bytes() if p.exists() else None
@@ -389,8 +523,27 @@ class Project:
                     if tmp:
                         os.unlink(tmp)
                 done.append(rel)
+            if self.swap:
+                if self.on_disk() != self.before:
+                    raise OSError(f"{SNAP} 在預覽後被改過，請重跑")
+                place = self.root / SNAP
+                if place.exists():
+                    old = Path(tempfile.mkdtemp(prefix=f"{SNAP}.", dir=self.root))
+                    made.append(old)
+                    os.rename(place, old / "old")
+                    away = old / "old"
+                os.rename(fresh, place)
+                fresh = None
+                done.append(SNAP)
         except OSError as e:
             left = []
+            if fresh:
+                shutil.rmtree(fresh, True)
+            if away:
+                try:
+                    shutil.move(str(away), str(self.root / SNAP))
+                except OSError:
+                    left.append(f"{SNAP}（原本的在 {away}）")
             for rel in done:
                 try:
                     if rel in existing:
@@ -407,6 +560,9 @@ class Project:
             if left:
                 raise Stop(f"寫入失敗，而且這些檔案沒有還原：{'、'.join(left)}。備份在 {backup or '（都是新建的檔案，沒有備份）'}：{e}")
             raise Stop(f"寫入失敗，檔案已全部還原，GitHub 沒有變更：{e}")
+        if away:
+            shutil.copytree(away, backup / SNAP)
+            shutil.rmtree(away.parent)
         failed = []
         for name in self.labels:
             color, text = LABELS[name]
@@ -430,6 +586,7 @@ def main():
     p.add_argument("--dir", default=".", help="要設定的 repo，預設是目前目錄")
     p.add_argument("--repo", help="GitHub repo，寫成 owner/name；預設從 remote 判斷")
     p.add_argument("--no-github", action="store_true", help="不連 GitHub，只處理本機檔案")
+    p.add_argument("--upgrade", metavar="X.Y.Z", help="把專案固定的 skill 換成這一版；也可以指定較舊的版本")
     p.add_argument("--replace-block", action="store_true", help="區塊的共用規則被改過時仍更新；專案自己的文字移到「專案例外」")
     g = p.add_argument_group("新建協作區塊時的專案設定")
     g.add_argument("--owner", default="repo 擁有者", help="專案負責人的稱呼或角色")
@@ -438,8 +595,11 @@ def main():
     g.add_argument("--data", default="個資、憑證、客戶資料、郵件資料、持股資料", help="資料禁區")
     g.add_argument("--human-only", default="push main、權限、登入、付費操作、上線", help="只有人能做的事")
     a = p.parse_args()
-    if a.command == "check" and (a.apply or a.replace_block):
-        p.error("check 是唯讀檢查，不能加 --apply 或 --replace-block")
+    if a.command == "check" and (a.apply or a.replace_block or a.upgrade):
+        p.error("check 是唯讀檢查，不能加 --apply、--upgrade 或 --replace-block")
+    a.upgrade = a.upgrade and a.upgrade.removeprefix("v")
+    if a.upgrade and not re.fullmatch(r"\d+\.\d+\.\d+", a.upgrade):
+        p.error("--upgrade 要寫成 X.Y.Z")
     if any("\n" in v or "<!--" in v for v in (a.owner, a.plan, a.docs or "", a.data, a.human_only)):
         p.error("專案設定只能是一行文字")
     if a.repo and not re.fullmatch(r"([\w.-]+/)?[\w.-]+/[\w.-]+", a.repo):
@@ -452,18 +612,20 @@ def main():
             raise Stop("讀不到 skill 版號，skill 可能不完整。")
         branch = run("git", "branch", "--show-current", cwd=t.root)[1].strip() or "（沒有在分支上）"
         print(f"目標：{t.root.name}｜分支 {branch}｜GitHub {t.repo or '未知'}｜skill {t.version}\n")
+        t.plan()
         if a.command == "check":
             t.entries()
-        t.plan()
         if a.command == "check":
             t.report()
             return t.code()
+        if t.swap:
+            t.show_swap()
         for rel, (old, new) in t.writes.items():
             t.show(rel, old, new)
         t.report()
         print()
         if not a.apply:
-            print("以上是預覽，沒有寫入任何東西。" + ("確認後加 --apply 套用。" if t.writes or t.labels else "沒有可以自動補的項目。"))
+            print("以上是預覽，沒有寫入任何東西。" + ("確認後加 --apply 套用。" if t.writes or t.swap or t.labels else "沒有可以自動補的項目。"))
             return 0
         failed = t.apply()
         states = {s for s, _, _ in t.items}
