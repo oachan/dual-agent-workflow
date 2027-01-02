@@ -252,7 +252,7 @@ class Project:
         sha = commit_of(want)
         if have == want and sha and sha != self.pinned["commit"]:
             return self.add(CONFLICT, SNAP, f"標籤 v{want} 現在指到 {sha[:7]}，和紀錄的 {self.pinned['commit'][:7]} 不同，沒有修改")
-        if have:
+        if have and want == have:
             self.ignored(self.pinned["files"])
         if have and not self.a.upgrade:
             self.add(OK, SNAP, f"固定在 v{have}（{self.pinned['commit'][:7]}）")
@@ -273,8 +273,7 @@ class Project:
         self.swap = dict(files, **{"lock.json": json.dumps(lock, ensure_ascii=False, indent=2) + "\n"})
         text = f"固定的 skill 由 v{have} 換成 v{want}" if have else f"新建，專案固定使用 v{want}（{sha[:7]}）"
         self.add(TODO, SNAP, text)
-        if not have:
-            self.ignored(files)
+        self.ignored(files)
 
     def ignored(self, files):
         out = run("git", "check-ignore", *[f"{SNAP}/{rel}" for rel in [*files, "lock.json"]], cwd=self.root)[1].split("\n")
@@ -353,7 +352,9 @@ class Project:
         if same and mine[0] != new[0] and self.pinned and not self.swap and f"{SNAP}/SKILL.md" in mine[0]:  # 沒有要求升級，只補設定，不換共用規則
             if mine[1] == settings.strip("\n"):
                 return self.add(OK, rel, f"協作區塊 v{had}")
-            want = now.replace(f"{SETTINGS}\n{mine[1]}", f"{SETTINGS}\n{settings}", 1)
+            head, tail = now.split(SETTINGS + "\n", 1)
+            rest = tail.lstrip("\n")
+            want = head + SETTINGS + "\n" + tail[:len(tail) - len(rest)] + settings.strip("\n") + ("" if mine[1] else "\n\n") + rest[len(mine[1]):]
             return self.write(rel, old, text.replace(now, want, 1), "補上協作區塊的專案設定")
         if not same:
             if not mine:
@@ -525,6 +526,7 @@ class Project:
             if self.swap and self.pinned:
                 shutil.copytree(self.root / SNAP, backup / SNAP)
         done, made, fresh, away, place = [], [], None, None, self.root / SNAP
+        whole = set()  # 已經寫完的新檔案
         signal.signal(signal.SIGTERM, signal.default_int_handler)  # 被終止時也照 Ctrl+C 還原
         try:
             if self.swap:  # 先在旁邊備妥整個資料夾，核對後才換上
@@ -547,6 +549,7 @@ class Project:
                     with open(p, "xb") as f:  # 排他建立：同名檔案已存在就失敗，不覆蓋
                         done.append(rel)  # 先記下再寫，中斷時才知道要還原
                         f.write(new.encode())
+                    whole.add(rel)
                     continue
                 fd, tmp = tempfile.mkstemp(prefix=f".{p.name}.", dir=p.parent)  # 唯一檔名，不會撞到既有檔案
                 try:
@@ -592,9 +595,9 @@ class Project:
                     now = p.read_bytes() if p.exists() else None
                     if now == (old.encode() if old is not None else None):
                         continue
-                    if old is None and new.encode().startswith(now):  # 新建的檔案可能只寫了一半
+                    if old is None and (now == new.encode() or rel not in whole and now is not None and new.encode().startswith(now)):  # 還沒寫完的，只會有前半段
                         p.unlink()
-                    elif now == new.encode():
+                    elif old is not None and now == new.encode():
                         p.write_bytes(old.encode())
                     else:
                         left.append(f"{rel}（期間被別人改過，保留現況）")

@@ -200,10 +200,14 @@ class Snapshot(base.T):
             p.write_text(p.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
         for a in (("commit", "-qam", "99"), ("tag", "v99.0.0")):
             subprocess.run([*GIT, *a], cwd=k, env=self.env, check=True, capture_output=True)
-        agents, claude = self.text("AGENTS.md"), self.text("CLAUDE.md")
-        self.assertIn("GitHub repo：待補", agents)
-        self.go("init", "--apply", "--no-github", "--repo", "o/r", script=script, code=3)
-        self.assertEqual(self.text("AGENTS.md"), agents.replace("GitHub repo：待補", "GitHub repo：o/r"))
+        first, claude = self.text("AGENTS.md"), self.text("CLAUDE.md")
+        self.assertIn("GitHub repo：待補", first)
+        spaced = first.replace("### 本專案設定\n", "### 本專案設定\n\n")
+        self.assertNotEqual(first, spaced)
+        for agents in (first, spaced):  # 標題下有空白行也一樣
+            self.put("AGENTS.md", agents)
+            self.go("init", "--apply", "--no-github", "--repo", "o/r", script=script, code=3)
+            self.assertEqual(self.text("AGENTS.md"), agents.replace("GitHub repo：待補", "GitHub repo：o/r"))
         self.assertEqual(self.text("CLAUDE.md"), claude)
 
     def test_moved_tag_is_reported(self):
@@ -235,6 +239,16 @@ class Snapshot(base.T):
         self.put(".gitignore", f"{SNAP}/templates/\n")
         self.assertIn(f"{SNAP}/templates/issue.md", self.go("init", "--apply"))
         self.assertIn(".gitignore", self.go("check", code=3))
+
+    def test_file_added_by_the_upgrade_is_ignored(self):
+        script = base.skill_repo(self.t)
+        self.go("init", "--apply", "--upgrade", "1.1.0", script=script)
+        k = script.parents[1]
+        (k / "references/new.md").write_text("新規則\n", encoding="utf-8")
+        for a in (("add", "-A"), ("commit", "-qm", "new"), ("tag", "-f", f"v{VERSION}")):
+            subprocess.run([*GIT, *a], cwd=k, env=self.env, check=True, capture_output=True)
+        self.put(".gitignore", f"{SNAP}/references/new.md\n")
+        self.assertIn(f"讀不到：{SNAP}/references/new.md", self.go("init", "--apply", "--upgrade", VERSION, script=script))
 
     def module(self):
         spec = importlib.util.spec_from_file_location("project_script", SCRIPT)
@@ -284,6 +298,17 @@ class Snapshot(base.T):
         self.assertEqual(self.text(".github/pull_request_template.md"), "別人剛改的\n")
         self.assertIn(".github/pull_request_template.md", out)
         self.assertEqual(self.lock()["version"], "1.1.0")
+
+    def test_restore_keeps_a_new_file_shortened_meanwhile(self):
+        self.go("init", "--apply", "--no-github", "--upgrade", "1.1.0", code=3)
+        (self.r / "CLAUDE.md").unlink()
+
+        def flaky(a, b):
+            self.put("CLAUDE.md", "@AGENTS.md\n")
+            raise OSError("磁碟壞了")
+        code, out = self.upgrade_with(self.module(), rename=flaky)
+        self.assertEqual((code, self.text("CLAUDE.md")), (2, "@AGENTS.md\n"))
+        self.assertIn("CLAUDE.md（期間被別人改過", out)
 
 
 for name in [n for n in dir(base.T) if n.startswith("test_")]:  # 只借用 setUp 和工具，不重跑原本的測試
